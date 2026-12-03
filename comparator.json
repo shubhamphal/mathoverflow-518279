@@ -1,0 +1,23 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow518279.euler_wallis_identity",
+    "Mathoverflow518279.pade_zeilberger_recurrence",
+    "Mathoverflow518279.master_kernel_factorization_and_recurrence",
+    "Mathoverflow518279.shifted_continuum_cf",
+    "Mathoverflow518279.positive_integral_identities",
+    "Mathoverflow518279.el_hmissi_conjecture_a",
+    "Mathoverflow518279.cohen_shifted_conjecture",
+    "Mathoverflow518279.master_kernel_laplace_and_sandwich",
+    "Mathoverflow518279.universal_convergence_rate_and_bounds",
+    "Mathoverflow518279.pincherle_minimal_solution_uniqueness",
+    "Mathoverflow518279.mo_518279"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

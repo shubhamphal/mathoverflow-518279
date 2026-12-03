@@ -1,0 +1,901 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array,booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+\allowdisplaybreaks
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\leandecl}[2]{\texttt{#1} (\texttt{\#L#2})}
+
+\title[Polynomial Continued Fractions via a Shifted Continuum]{Resolution of Polynomial Continued Fraction Conjectures for $1/(\pi - 3)$ and $1/(5 - 4\sqrt{2}\log(1 + \sqrt{2}))$ via a Desingularized Shifted Continuum}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11A55, 40A15; Secondary 11J70, 30B70, 33F10}
+\keywords{Polynomial continued fractions, creative telescoping, M\"obius involution, positive integral representations, Laplace method, Pincherle minimal solutions, irrationality, MathOverflow 518279}
+
+\begin{document}
+
+\begin{abstract}
+On November 28, 2026, Maher EL HMISSI asked whether the polynomial continued fraction $7 + \mathbf{K}_{n=1}^{\infty} \frac{2n^2(2n - 1)^2}{7n^2 + 17n + 7}$ converges to $\frac{1}{\pi - 3}$, and in a comment on the same day Henri Cohen proposed the half-integer shift $n \mapsto n + \frac{1}{2}$, which in cleared-denominator form asserts that $69 + \mathbf{K}_{n=1}^{\infty} \frac{32n^2(2n + 1)^2}{28n^2 + 96n + 69}$ converges to $\frac{1}{5 - 4\sqrt{2}\log(1 + \sqrt{2})}$, equivalently yielding a polynomial continued fraction for $\frac{\log(1 + \sqrt{2})}{\sqrt{2}}$.
+
+We prove both conjectures unconditionally by embedding them as the specializations $s = 0$ and $s = \frac{1}{2}$ of a closed-form real-shifted continuum $A_s = a_s(0) + \mathbf{K}_{n=1}^{\infty} \frac{b_s(n)}{a_s(n)}$ with $a_s(n) = 7(n + s)^2 + 17(n + s) + 7$ and $b_s(n) = 2(n + s)^2(2(n + s) - 1)^2$ for every real parameter $s > -\frac{1}{2}$. Starting from the parametric integral $J(x) = \int_0^1 \frac{u^{x + 1/2}(1 - u)^{x + 1}(2 - 5u)}{(1 + u)^{2x + 1}}\,du$ ($x > -\frac{3}{2}$), we establish its three-term holonomic recurrence for all real $x > \frac{1}{2}$ via an explicit polynomial creative-telescoping certificate. Because the integrand changes sign at $u = \frac{2}{5}$ and $J(x)$ vanishes at $x = -1$ and $x = -\frac{1}{2}$, the recurrence for $J$ develops apparent coefficient singularities precisely at $s = 0$ and $s = \frac{1}{2}$. Applying a double integration by parts followed by folding across the saddle point $u = \frac{1}{3}$ via the M\"obius involution $\sigma(u) = \frac{1 - u}{1 + 3u}$ preserving $\phi(u) = \frac{u(1 - u)}{(1 + u)^2}$, we factor out both simple zeros explicitly as $J(x) = (2x + 1)(2x + 2)K_+(x)$, where $K_+(x)$ is a strictly positive integral on $(0, \frac{1}{3})$ obeying a pole-free three-term recurrence for all $x > \frac{1}{2}$. This desingularization yields strictly positive integral representations for $\pi - 3 = \frac{1}{2}K_+(-1)$ and $5 - 4\sqrt{2}\log(1 + \sqrt{2}) = \frac{1}{2}K_+(-\frac{1}{2})$, proves convergence of $A_s$ to $V(s) = 7s^2 + 17s + 7 + 2(2s + 1)(2s + 2)\frac{K_+(s)}{K_+(s - 1)}$ across the entire half-line $s > -\frac{1}{2}$ (with boundary degeneration $A_{-1/2} = \frac{1}{4}$), and gives exact Pad\'e remainder identities, alternating bracketing, Euler--Wallis accelerated series, irrationality of $V(k)$ for every $k \in \mathbb{N}$, and Pincherle minimal-solution uniqueness. Finally, combining the Laplace asymptotic $x^{5/2} 8^x K_+(x) \to \frac{\sqrt{\pi}}{54\sqrt{3}}$ with a backward-positivity maximum principle from infinity, we prove the global two-sided inequality $\frac{\sqrt{\pi}}{54\sqrt{3}}(x + 2)^{-5/2} 8^{-x} < K_+(x) < \frac{\sqrt{\pi}}{54\sqrt{3}}(x + \frac{3}{2})^{-5/2} 8^{-x}$ for all $x > -\frac{3}{2}$, derive the exact universal convergence law $n^3 8^n (-1)^n (V(s) - \frac{P_s(n)}{Q_s(n)}) \to \frac{2\pi}{243 \cdot 8^{2s} K_+(s - 1)^2}$ for all $s > -\frac{1}{2}$ without Stirling's formula, and establish explicit effective two-sided error bounds for every $n \ge 1$. All definitions and theorems are formalized and mechanically verified in Lean~4 with Mathlib without unproved assumptions.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The conjectures of Maher EL HMISSI and Henri Cohen}
+For sequences of real numbers $a, b : \mathbb{N} \to \mathbb{R}$, we write the $n$-th finite generalized continued fraction in standard backward-evaluation form \cite{Cuyt2008,Jones1984} as
+\[
+\mathrm{CF}_n(a, b)
+  = a(0) + \cfrac{b(1)}{a(1) + \cfrac{b(2)}{a(2) + \genfrac{}{}{0pt}{}{\ddots}{+ \cfrac{b(n)}{a(n)}}}}
+  = a(0) + \mathop{\mathbf{K}}_{k=1}^{n} \frac{b(k)}{a(k)}
+  \qquad (n \ge 0),
+\]
+defined inductively by $\mathrm{CF}_n(a, b) = a(0) + T_n(a, b; 1)$ with $T_0(a, b; i) = 0$ and $T_{k+1}(a, b; i) = \frac{b(i)}{a(i) + T_k(a, b; i + 1)}$. Whenever $a(i) > 0$ and $b(i) \ge 0$ for all $i \ge 1$, every denominator in this backward recursion is strictly positive, so no division by zero occurs and $\mathrm{CF}_n(a, b) = \frac{P_n}{Q_n}$ coincides with the classical Euler--Wallis convergent ratio.
+
+On November 28, 2026, Maher EL HMISSI \cite{ELHMISSI2026} posted MathOverflow question 518279 presenting three polynomial continued fractions discovered by systematic numerical search. The second and third formulas in \cite{ELHMISSI2026}, converging to $\frac{2}{\log(27/16)}$ and $\frac{3}{\log(1024/729)}$, were proved on the same day by Maher EL HMISSI \cite{ELHMISSI2026} as the cases $k = 2$ and $k = 3$ of an explicit Euler continued fraction for the logarithmic power series $\sum_{m=1}^{\infty} \frac{1}{m(2m - 1)k^{2m - 1}}$ (recorded for reference in Remark~\ref{rem:comparison} below, and not claimed here). By contrast, the primary formula in \cite{ELHMISSI2026},
+\begin{equation}\label{eq:conj-a}
+7 + \mathop{\mathbf{K}}_{n=1}^{\infty} \frac{2n^2(2n - 1)^2}{7n^2 + 17n + 7}
+  = 7 + \cfrac{2}{31 + \cfrac{72}{69 + \cfrac{450}{121 + \cfrac{1568}{187 + \ddots}}}}
+  = \frac{1}{\pi - 3},
+\end{equation}
+with partial denominators $a(n) = 7n^2 + 17n + 7$ and partial numerators $b(n) = 2n^2(2n - 1)^2$, remained an open conjecture verified numerically to high precision in \cite{ELHMISSI2026}. After normalizing out the quadratic scaling $n^2$ in $Y_{n+1} = a(n)Y_n + b(n)Y_{n-1}$, the limiting constant-coefficient recurrence $u_{n+1} - 7 u_n - 8 u_{n-1} = 0$ has characteristic roots $8$ and $-1$ of modulus ratio $\frac{1}{8}$, placing the continued fraction \eqref{eq:conj-a} in the Ap\'ery--Beukers--Zeilberger holonomic regime \cite{Beukers1979,Cohen2023,DoughertyBliss2023,Elimelech2024,Raayoni2021,vanderPoorten1979} rather than in Euler's telescoping series class, gaining $\log_{10} 8 \approx 0.90309$ decimal digits per convergent with subleading factor $n^{-3}$. This contrasts sharply with Lange's classical polynomial continued fraction $3 + \mathbf{K}_{n=1}^{\infty} \frac{(2n - 1)^2}{6} = \pi$ \cite{Lange1999}, whose normalized characteristic roots have equal modulus and whose error decays only subexponentially.
+
+In a comment on \cite{ELHMISSI2026} on November 28, 2026, Henri Cohen noted that \eqref{eq:conj-a} did not appear in his compilation of parametric polynomial continued fractions \cite{Cohen2023} and observed that applying the half-integer shift $n \mapsto n + \frac{1}{2}$ to \eqref{eq:conj-a} produces a conjectural polynomial continued fraction involving $\frac{\log(1 + \sqrt{2})}{\sqrt{2}}$. Clearing the factor of $\frac{1}{4}$ across consecutive partial quotients (as recorded by Maher EL HMISSI in the second comment and companion archive of \cite{ELHMISSI2026}), Henri Cohen's shifted conjecture takes the integer polynomial form
+\begin{equation}\label{eq:conj-cohen}
+69 + \mathop{\mathbf{K}}_{n=1}^{\infty} \frac{32n^2(2n + 1)^2}{28n^2 + 96n + 69}
+  = 69 + \cfrac{288}{193 + \cfrac{3200}{373 + \cfrac{14112}{609 + \ddots}}}
+  = \frac{1}{W_C},
+\end{equation}
+where
+\[
+W_C = 5 - 4\sqrt{2}\log(1 + \sqrt{2}) = 0.014198078878\ldots,
+\qquad
+\frac{1}{W_C} = 70.432063984270\ldots,
+\]
+and therefore the affine transform $\frac{1}{8}\bigl(5 - \frac{Q_{C,n}}{P_{C,n}}\bigr)$ converges to $\frac{\log(1 + \sqrt{2})}{\sqrt{2}}$ at the same geometric rate $8^{-n}$ with the same cubic subleading factor $n^{-3}$.
+
+\subsection{Summary of main results}
+We resolve both \eqref{eq:conj-a} and \eqref{eq:conj-cohen} unconditionally and place them in a unified analytic framework indexed by a continuous real shift parameter $s > -\frac{1}{2}$. For any $s \in \mathbb{R}$ and $n \in \mathbb{N}$, define
+\begin{equation}\label{eq:shift-ab}
+a_s(n) = 7(n + s)^2 + 17(n + s) + 7,
+\qquad
+b_s(n) = 2(n + s)^2\bigl(2(n + s) - 1\bigr)^2,
+\end{equation}
+and denote by $A_s$ the generalized continued fraction with finite truncations $\mathrm{CF}_n(a_s, b_s) = \frac{P_s(n)}{Q_s(n)}$. When $s = 0$, $(a_0, b_0) = (a, b)$ recovers \eqref{eq:conj-a} verbatim; when $s = \frac{1}{2}$, $(4a_{1/2}(n), 16 b_{1/2}(n)) = (a_C(n), b_C(n))$ recovers \eqref{eq:conj-cohen} by an exact equivalence scaling $P_C(n) = 4^{n+1} P_{1/2}(n)$, $Q_C(n) = 4^n Q_{1/2}(n)$, so $\mathrm{CF}_n(a_C, b_C) = 4\,\mathrm{CF}_n(a_{1/2}, b_{1/2})$ for every $n \ge 0$.
+
+Our starting point is the family of real integrals
+\begin{equation}\label{eq:def-J}
+J(x) = \int_0^1 \frac{u^{x + 1/2}(1 - u)^{x + 1}(2 - 5u)}{(1 + u)^{2x + 1}}\,du
+\qquad \Bigl(x > -\frac{3}{2}\Bigr),
+\end{equation}
+motivated by Beukers-type rational Pad\'e integrals \cite{Beukers1979,Dalzell1944,vanderPoorten1979} and the holonomic creative-telescoping method of Zeilberger \cite{DoughertyBliss2023,Zeilberger1990,Zeilberger1991}. Direct application of $J(x)$ encounters a delicate obstruction: the linear factor $2 - 5u$ changes sign at $u = \frac{2}{5}$, forcing $J(x)$ to have two simple real zeros on $(-\frac{3}{2}, \infty)$ at $x = -1$ and $x = -\frac{1}{2}$. Correspondingly, the three-term recurrence for $J(x)$ carries the prefactors $(2x - 2)(2x - 3)$ and $x^2(2x - 1)^2$, introducing a vanishing denominator $J(s - 1) = 0$ precisely at the two conjectural parameters $s = 0$ and $s = \frac{1}{2}$.
+
+To remove both zeros simultaneously while making strict positivity and saddle-point asymptotics completely transparent, we introduce the saddle function, M\"obius involution, and folded weight
+\begin{equation}\label{eq:phi-sigma-w}
+\begin{gathered}
+\phi(u) = \frac{u(1 - u)}{(1 + u)^2},
+\qquad
+\sigma(u) = \frac{1 - u}{1 + 3u}, \\
+w(u) = \frac{(1 - 3u)^4}{(1 + u)(1 + 3u)^{3/2}\bigl(\sqrt{1 - u}\,(1 + 3u)^{3/2} + 4\sqrt{u}\bigr)},
+\end{gathered}
+\end{equation}
+and define the \emph{desingularized positive master kernel}
+\begin{equation}\label{eq:def-K}
+K_+(x) = \int_0^{1/3} \phi(u)^{x + 1/2} w(u)\,du
+\qquad \Bigl(x > -\frac{3}{2}\Bigr).
+\end{equation}
+Our main theorems establish the following results.
+
+\begin{theorem}[Creative telescoping and M\"obius desingularization; Theorems~\ref{thm:zeilberger} and~\ref{thm:master-kernel}]\label{thm:intro-1}
+For every real $x > \frac{1}{2}$, the integral $J(x)$ satisfies
+\begin{equation}\label{eq:J-rec}
+\begin{aligned}
+&2(2x)(2x - 1)(2x - 2)(2x - 3)J(x) \\
+&\qquad + (7x^2 + 17x + 7)(2x - 2)(2x - 3)J(x - 1)
+  - x^2(2x - 1)^2 J(x - 2) = 0.
+\end{aligned}
+\end{equation}
+Moreover, for every real $x > -\frac{3}{2}$, one has the exact factorization
+\begin{equation}\label{eq:J-factor}
+J(x) = (2x + 1)(2x + 2)K_+(x),
+\end{equation}
+where $K_+(x) > 0$ is strictly positive, is strictly decreasing on $(-\frac{3}{2}, \infty)$, satisfies $K_+(x + n) < 8^{-n} K_+(x)$ for every integer $n \ge 1$, and obeys the pole-free three-term recurrence
+\begin{equation}\label{eq:K-rec}
+4(2x + 2)(2x + 1)K_+(x) + 2(7x^2 + 17x + 7)K_+(x - 1) - x(2x - 1)K_+(x - 2) = 0
+\qquad \Bigl(x > \frac{1}{2}\Bigr).
+\end{equation}
+Consequently, $x = -1$ and $x = -\frac{1}{2}$ are the unique zeros of $J$ on $(-\frac{3}{2}, \infty)$, with $J(x) > 0$ for $x \in (-\frac{3}{2}, -1) \cup (-\frac{1}{2}, \infty)$ and $J(x) < 0$ for $x \in (-1, -\frac{1}{2})$.
+\end{theorem}
+
+\begin{theorem}[Closed-form evaluation of the shifted continuum $A_s$; Theorems~\ref{thm:continuum} and~\ref{thm:pincherle}]\label{thm:intro-2}
+For every real $s > -\frac{1}{2}$, define
+\begin{equation}\label{eq:def-V}
+V(s) = 7s^2 + 17s + 7 + \frac{2(2s + 1)(2s + 2)K_+(s)}{K_+(s - 1)} > 0.
+\end{equation}
+Then $\lim_{n \to \infty} \mathrm{CF}_n(a_s, b_s) = V(s)$, with strict alternating bracketing
+\[
+\mathrm{CF}_{2m}(a_s, b_s) < \mathrm{CF}_{2m + 2}(a_s, b_s) < V(s)
+  < \mathrm{CF}_{2m + 3}(a_s, b_s) < \mathrm{CF}_{2m + 1}(a_s, b_s)
+\qquad (m \ge 0),
+\]
+Euler--Wallis accelerated series representation, and closed-form identities $V(s) = \frac{s(2s - 1)K_+(s - 2)}{2 K_+(s - 1)}$ for all $s > \frac{1}{2}$ and $V(s) = 7s^2 + 17s + 7 + \frac{4s(2s - 1)J(s)}{J(s - 1)}$ for all $s > -\frac{1}{2}$ with $s \notin \{0, \frac{1}{2}\}$. At the boundary $s = -\frac{1}{2}$, $\mathrm{CF}_n(a_{-1/2}, b_{-1/2}) = \frac{1}{4}$ for every $n \ge 0$. Furthermore, the sequence
+\[
+M_s(0) = -\frac{1}{2}K_+(s - 1),
+\quad
+M_s(n + 1) = (-2)^n K_+(n + s) \prod_{k=0}^{n} \bigl(2(k + s) + 1\bigr)\bigl(2(k + s) + 2\bigr)
+\quad (n \ge 0)
+\]
+satisfies $M_s(n + 2) = a_s(n + 1)M_s(n + 1) + b_s(n + 1)M_s(n)$ and spans the unique one-dimensional space of Pincherle minimal solutions $Y_n$ with $\lim_{n \to \infty} \frac{Y_{n+1}}{Q_s(n)} = 0$.
+\end{theorem}
+
+\begin{theorem}[Strictly positive integrals for $\pi - 3$ and $W_C$, resolution of both conjectures, and irrationality; Theorems~\ref{thm:pos-int}, \ref{thm:conj-a}, and~\ref{thm:conj-cohen}]\label{thm:intro-3}
+One has the strictly positive integral identities
+\begin{align}
+\pi - 3
+  &= \frac{1}{2}K_+(-1)
+   = \frac{1}{2}\int_0^{1/3}
+     \frac{(1 + u)(1 - 3u)^4}{\sqrt{u(1 - u)}\,(1 + 3u)^{3/2}\bigl(\sqrt{1 - u}\,(1 + 3u)^{3/2} + 4\sqrt{u}\bigr)}\,du
+   > 0, \label{eq:pos-pi} \\
+W_C
+  &= 5 - 4\sqrt{2}\log(1 + \sqrt{2})
+   = \frac{1}{2}K_+\Bigl(-\frac{1}{2}\Bigr)
+   = \frac{1}{2}\int_0^{1/3} w(u)\,du
+   > 0. \label{eq:pos-wc}
+\end{align}
+Both Maher EL HMISSI's conjecture \eqref{eq:conj-a} and Henri Cohen's shifted conjecture \eqref{eq:conj-cohen} hold unconditionally, with exact Pad\'e remainders
+\begin{align}
+Q_n - (\pi - 3)P_n
+  &= (-2)^n (2n)!\,J(n)
+   = (-2)^n (2n + 2)!\,K_+(n)
+  && (n \ge 0), \label{eq:rem-a} \\
+Q_{C,n} - W_C P_{C,n}
+  &= 4(-8)^n (2n + 1)!\,J\Bigl(n + \frac{1}{2}\Bigr)
+   = 4(-8)^n (2n + 3)!\,K_+\Bigl(n + \frac{1}{2}\Bigr)
+  && (n \ge 0), \label{eq:rem-cohen}
+\end{align}
+and absolutely convergent alternating series
+\begin{equation}\label{eq:ew-series}
+\frac{22}{7} - \pi
+  = \sum_{k=0}^{\infty} \frac{(-1)^k 2^{-(k+1)} \bigl((2k + 2)!\bigr)^2}{P_k P_{k+1}},
+\qquad
+\frac{1}{W_C} - 69
+  = \sum_{k=0}^{\infty} \frac{(-1)^k 8^{k+1} \bigl((2k + 3)!\bigr)^2}{Q_{C,k} Q_{C,k+1}},
+\end{equation}
+as well as explicit special values $V(1) = \frac{2(\pi - 3)}{22 - 7\pi}$, $V(\frac{3}{2}) = \frac{72 W_C}{1 - 69 W_C}$, and $V(2) = \frac{72(22 - 7\pi)}{219\pi - 688}$. In addition, $V(k)$ is irrational for every nonnegative integer $k$.
+\end{theorem}
+
+The integral \eqref{eq:pos-pi} for $\pi - 3$ is an analogue of Dalzell's classical positive integral $\frac{22}{7} - \pi = \int_0^1 \frac{t^4(1 - t)^4}{1 + t^2}\,dt$ \cite{Dalzell1944} (here $\frac{22}{7} - \pi = \frac{1}{7}J(0) = \frac{2}{7}K_+(0)$ is the very next integer value of $K_+$), representing $\pi - 3$ itself as a strictly positive integral whose ratio with $K_+(0) = \frac{22 - 7\pi}{2}$ drives the convergent cascade $3 + \frac{Q_n}{P_n} = \frac{22}{7}, \frac{688}{219}, \frac{16352}{5205}, \frac{2081792}{662655}, \ldots \to \pi$.
+
+\begin{theorem}[Global kernel sandwich, exact $n^{-3} 8^{-n}$ convergence law, and effective all-$n$ bounds; Theorems~\ref{thm:laplace} and~\ref{thm:rates}]\label{thm:intro-4}
+As $x \to +\infty$, $x^{5/2} 8^x K_+(x) \to \frac{\sqrt{\pi}}{54\sqrt{3}}$, and for every real $x > -\frac{3}{2}$,
+\begin{equation}\label{eq:sandwich}
+\frac{\sqrt{\pi}}{54\sqrt{3}}(x + 2)^{-5/2} 8^{-x}
+  < K_+(x)
+  < \frac{\sqrt{\pi}}{54\sqrt{3}}\Bigl(x + \frac{3}{2}\Bigr)^{-5/2} 8^{-x}.
+\end{equation}
+Consequently, for every real $s > -\frac{1}{2}$,
+\begin{equation}\label{eq:univ-rate}
+\lim_{n \to \infty} n^3 8^n (-1)^n \bigl(V(s) - \mathrm{CF}_n(a_s, b_s)\bigr)
+  = \frac{2\pi}{243 \cdot 8^{2s} K_+(s - 1)^2}.
+\end{equation}
+In particular, the asymptotic constants for \eqref{eq:conj-a}, its dual approximations $3 + \frac{Q_n}{P_n} \to \pi$, and \eqref{eq:conj-cohen} are $\frac{\pi}{486(\pi - 3)^2} = 0.32242756\ldots$, $\frac{\pi}{486} = 0.00646418\ldots$, and $\frac{\pi}{972 W_C^2} = 16.03335610\ldots$, respectively, and for every integer $n \ge 1$ the strict two-sided effective bounds hold:
+\begin{gather}
+\frac{1}{64\,n^3 8^n}
+  < \Bigl|\mathrm{CF}_n(a, b) - \frac{1}{\pi - 3}\Bigr|
+  < \frac{1}{3\,n^3 8^n},
+\qquad
+\frac{1}{3200\,n^3 8^n}
+  < \Bigl|3 + \frac{Q_n}{P_n} - \pi\Bigr|
+  < \frac{1}{150\,n^3 8^n}, \label{eq:eff-a} \\
+\frac{2}{5\,n^3 8^n}
+  < \Bigl|\mathrm{CF}_n(a_C, b_C) - \frac{1}{W_C}\Bigr|
+  < \frac{17}{n^3 8^n}. \label{eq:eff-cohen}
+\end{gather}
+\end{theorem}
+
+\begin{remark}[Comparison with Euler logarithmic families and the Ramanujan Machine literature]\label{rem:comparison}
+Automated discovery of polynomial continued fractions for fundamental constants has been pursued intensively by Raayoni et al.\ \cite{Raayoni2021}, Elimelech et al.\ \cite{Elimelech2024}, Dougherty-Bliss and Zeilberger \cite{DoughertyBliss2023}, and Cohen \cite{Cohen2023}. In \cite{ELHMISSI2026}, Maher EL HMISSI proved the accompanying logarithmic formulas $\frac{2}{\log(27/16)}$ and $\frac{3}{\log(1024/729)}$ by applying Euler's equivalent continued fraction to $\sum_{m=1}^{\infty} \frac{1}{m(2m - 1)k^{2m - 1}}$ at $k = 2, 3$, where partial sums match convergents term-by-term and $Q_n$ is known in closed hypergeometric form. In contrast, for \eqref{eq:conj-a}, \eqref{eq:conj-cohen}, and $A_s$, the partial denominators $7(n + s)^2 + 17(n + s) + 7$ are irreducible over $\mathbb{Q}[n + s]$ and the denominator sequence $Q_s(n)$ does not collapse to a single hypergeometric term; our derivation of \eqref{eq:univ-rate} and \eqref{eq:eff-a}--\eqref{eq:eff-cohen} bypasses closed forms for $Q_s(n)$ (and avoids Stirling's formula altogether) by combining the Wronskian sum $\frac{Q_s(n + 1)}{|M_s(n + 2)|} + \frac{Q_s(n)}{|M_s(n + 1)|}$ with two-sided alternating geometric telescoping.
+\end{remark}
+
+\section{Euler--Wallis Identities and Equivalence Scaling}\label{sec:ew}
+
+Given $a, b : \mathbb{N} \to \mathbb{R}$, define auxiliary Euler--Wallis sequences $\widetilde{P}_n, \widetilde{Q}_n$ ($n \ge 0$) by
+\begin{align*}
+\widetilde{P}_0 &= 1, & \widetilde{P}_1 &= a(0), &
+  \widetilde{P}_{n+2} &= a(n + 1)\widetilde{P}_{n+1} + b(n + 1)\widetilde{P}_n, \\
+\widetilde{Q}_0 &= 0, & \widetilde{Q}_1 &= 1, &
+  \widetilde{Q}_{n+2} &= a(n + 1)\widetilde{Q}_{n+1} + b(n + 1)\widetilde{Q}_n,
+\end{align*}
+and set $P_n = \widetilde{P}_{n+1}$ and $Q_n = \widetilde{Q}_{n+1}$ for every $n \ge 0$. For a shift parameter $s \in \mathbb{R}$, we call $Y : \mathbb{N} \to \mathbb{R}$ a solution of the shifted three-term recurrence if
+\begin{equation}\label{eq:shift-rec}
+Y_{n+2} = a_s(n + 1)Y_{n+1} + b_s(n + 1)Y_n
+\qquad (n \ge 0).
+\end{equation}
+Thus $\widetilde{P}_n$ and $\widetilde{Q}_n$ for $(a_s, b_s)$ form the canonical basis of solutions of \eqref{eq:shift-rec} with $(\widetilde{P}_0, \widetilde{P}_1) = (1, a_s(0))$ and $(\widetilde{Q}_0, \widetilde{Q}_1) = (0, 1)$, so every solution satisfies $Y_n = Y_0 \widetilde{P}_n + (Y_1 - a_s(0)Y_0)\widetilde{Q}_n$ for all $n \ge 0$.
+
+\begin{lemma}[Euler--Wallis evaluation and determinant identity \cite{Cuyt2008,Jones1984}]\label{lem:ew}
+Assume $a(i) > 0$ and $b(i) \ge 0$ for all $i \ge 1$. Then for every $n \ge 0$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $Q_n > 0$ (and if also $a(0) > 0$, then $P_n > 0$).
+\item $\mathrm{CF}_n(a, b) = \frac{P_n}{Q_n}$.
+\item $\widetilde{P}_{n+1}\widetilde{Q}_n - \widetilde{P}_n\widetilde{Q}_{n+1} = (-1)^{n+1} \prod_{k=0}^{n-1} b(k + 1)$, so for every $n \ge 0$,
+\begin{equation}\label{eq:ew-diff}
+\frac{P_{n+1}}{Q_{n+1}} - \frac{P_n}{Q_n}
+  = \frac{(-1)^n \prod_{k=0}^{n} b(k + 1)}{Q_n Q_{n+1}}.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+First, $T_k(a, b; i) \ge 0$ for all $k \ge 0$ and $i \ge 1$ by induction on $k$, since $a(i) + T_k(a, b; i + 1) \ge a(i) > 0$ and $b(i) \ge 0$. Second, $\widetilde{Q}_1 = 1 > 0$ and $\widetilde{Q}_{n+2} = a(n + 1)\widetilde{Q}_{n+1} + b(n + 1)\widetilde{Q}_n \ge a(n + 1)\widetilde{Q}_{n+1} > 0$ by induction (and analogously for $\widetilde{P}_{n+1}$ when $a(0) > 0$). Third, we verify the M\"obius identity
+\[
+\mathrm{CF}_n(a, b)
+  = \frac{\widetilde{P}_{m+1} + T_{n-m}(a, b; m + 1)\widetilde{P}_m}{\widetilde{Q}_{m+1} + T_{n-m}(a, b; m + 1)\widetilde{Q}_m}
+\]
+for all $0 \le m \le n$ by induction on $m$: at $m = 0$ it reads $a(0) + T_n(a, b; 1) = \mathrm{CF}_n(a, b)$, and advancing $m \to m + 1$ with $t = T_{n-m-1}(a, b; m + 2) \ge 0$ replaces $T_{n-m}(a, b; m + 1)$ by $\frac{b(m + 1)}{a(m + 1) + t}$ and clears the positive denominator $a(m + 1) + t > 0$. Setting $m = n$ gives $\mathrm{CF}_n(a, b) = \frac{P_n}{Q_n}$. Finally, any two solutions $Y, Z$ of $W_{m+2} = a(m + 1)W_{m+1} + b(m + 1)W_m$ satisfy the Wronskian step
+\begin{equation}\label{eq:wronskian-step}
+Y_{m+2}Z_{m+1} - Y_{m+1}Z_{m+2} = -b(m + 1)(Y_{m+1}Z_m - Y_m Z_{m+1}),
+\end{equation}
+so induction from $\widetilde{P}_1\widetilde{Q}_0 - \widetilde{P}_0\widetilde{Q}_1 = -1$ gives part~(3), and dividing $\widetilde{P}_{n+2}\widetilde{Q}_{n+1} - \widetilde{P}_{n+1}\widetilde{Q}_{n+2} = (-1)^{n+2}\prod_{k=0}^{n} b(k + 1)$ by $Q_n Q_{n+1} > 0$ yields \eqref{eq:ew-diff}.
+\end{proof}
+
+\begin{lemma}[Positivity, factorial products, and Cohen equivalence scaling]\label{lem:scaling}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For every $s > -\frac{1}{2}$ and every integer $i \ge 1$, writing $t = i + s > \frac{1}{2}$, one has $a_s(i) = 7t^2 + 17t + 7 > 0$ and $b_s(i) = 2t^2(2t - 1)^2 > 0$, together with
+\begin{equation}\label{eq:prod-bs}
+\prod_{k=0}^{n} b_s(k + 1)
+  = 2^{-(n+1)} \left(\prod_{k=0}^{n} \bigl(2(k + s) + 1\bigr)\bigl(2(k + s) + 2\bigr)\right)^2
+\qquad (n \ge 0).
+\end{equation}
+At $s = 0$ and $s = \frac{1}{2}$, $\prod_{k=0}^{n} (2(k + s) + 1)(2(k + s) + 2)$ equals $(2n + 2)!$ and $(2n + 3)!$, respectively.
+\item For all $n \ge 0$, $a_C(n) = 28n^2 + 96n + 69 = 4 a_{1/2}(n)$ and (for $n \ge 1$) $b_C(n) = 32n^2(2n + 1)^2 = 16 b_{1/2}(n)$. Consequently, $\widetilde{P}_{C,n+1} = 4^{n+1}\widetilde{P}_{1/2,n+1}$, $\widetilde{Q}_{C,n+1} = 4^n\widetilde{Q}_{1/2,n+1}$, and $\mathrm{CF}_n(a_C, b_C) = 4\,\mathrm{CF}_n(a_{1/2}, b_{1/2})$ for every $n \ge 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For \eqref{eq:prod-bs}, observe that $b_s(k + 1) = \frac{1}{2}\bigl((2(k + s) + 1)(2(k + s) + 2)\bigr)^2$ since $2(k + 1 + s) = 2(k + s) + 2$ and $2(k + 1 + s) - 1 = 2(k + s) + 1$, and multiply over $0 \le k \le n$. The polynomial identities for $a_C, b_C$ are immediate, and the scaling of $\widetilde{P}_{C,n+1}$ and $\widetilde{Q}_{C,n+1}$ follows by two-step induction from $n = 0, 1$.
+\end{proof}
+
+\section{Creative-Telescoping Three-Term Recurrence for $J(x)$}\label{sec:zeilberger}
+
+We establish the holonomic three-term recurrence \eqref{eq:J-rec} across all real $x > \frac{1}{2}$ by constructing an explicit polynomial certificate $R(x, u) \in \mathbb{Z}[x, u]$ of degree $3$ in $x$ and degree $3$ in $u$.
+
+\begin{lemma}[Endpoint integrability and improper fundamental theorem of calculus]\label{lem:ftc}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item If $a > -1$, $b > -1$, and $g : \mathbb{R} \to \mathbb{R}$ is continuous on $[0, 1]$, then $u \mapsto u^a(1 - u)^b g(u)$ is Lebesgue interval-integrable on $[0, 1]$.
+\item If $f$ is interval-integrable on $[0, 1]$, $F$ satisfies $\lim_{u \to 0^+} F(u) = \lim_{u \to 1^-} F(u) = 0$, and $F'(u) = f(u)$ for every $u \in (0, 1)$, then $\int_0^1 f(u)\,du = 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For part~(1), split $[0, 1]$ at $\frac{1}{2}$: on $[0, \frac{1}{2}]$, $(1 - u)^b g(u)$ is continuous while $u^a$ is integrable since $a > -1$; on $[\frac{1}{2}, 1]$, $u^a g(u)$ is continuous while $(1 - u)^b$ is integrable by substituting $v = 1 - u$ since $b > -1$. For part~(2), for each $\varepsilon \in (0, \frac{1}{3})$, the standard fundamental theorem of calculus on $[\varepsilon, 1 - \varepsilon]$ gives $\int_{\varepsilon}^{1 - \varepsilon} f(u)\,du = F(1 - \varepsilon) - F(\varepsilon) \to 0$ as $\varepsilon \to 0^+$, while continuity of the primitive $y \mapsto \int_0^y f(u)\,du$ on $[0, 1]$ yields $\int_{\varepsilon}^{1 - \varepsilon} f(u)\,du \to \int_0^1 f(u)\,du$. By uniqueness of limits, $\int_0^1 f(u)\,du = 0$.
+\end{proof}
+
+Define the creative-telescoping certificate polynomial
+\begin{equation}\label{eq:cert}
+\begin{aligned}
+R(x, u)
+  &= (4x^2 - 8x^3) + (168 - 208x + 10x^2 + 20x^3)u \\
+  &\qquad + (-84 + 296x - 292x^2 + 72x^3)u^2
+    + (-84 - 112x + 374x^2 - 180x^3)u^3.
+\end{aligned}
+\end{equation}
+
+\begin{theorem}[Creative-telescoping recurrence for $J(x)$]\label{thm:zeilberger}
+For every real $x > -\frac{3}{2}$, the integrand of $J(x)$ in \eqref{eq:def-J} is interval-integrable on $[0, 1]$. For every real $x > \frac{1}{2}$, the recurrence \eqref{eq:J-rec} holds:
+\[
+2(2x)(2x - 1)(2x - 2)(2x - 3)J(x)
+  + (7x^2 + 17x + 7)(2x - 2)(2x - 3)J(x - 1)
+  - x^2(2x - 1)^2 J(x - 2) = 0.
+\]
+\end{theorem}
+
+\begin{proof}
+When $x > -\frac{3}{2}$, $x + \frac{1}{2} > -1$, $x + 1 > -\frac{1}{2} > -1$, and $(2 - 5u)(1 + u)^{-(2x + 1)}$ is continuous on $[0, 1]$, so Lemma~\ref{lem:ftc}(1) gives integrability. Fix $x > \frac{1}{2}$, so that $x - 2 > -\frac{3}{2}$ and all three integrals $J(x), J(x - 1), J(x - 2)$ are integrable. Consider the boundary-vanishing function
+\[
+F(x, u) = u^{x - 1/2}(1 - u)^x(1 + u)^{-2x} R(x, u)
+\qquad (u \in (0, 1)).
+\]
+Since $x - \frac{1}{2} > 0$, $x > 0$, and $(1 + u)^{-2x} R(x, u)$ is continuous on $[0, 1]$, we have $\lim_{u \to 0^+} F(x, u) = \lim_{u \to 1^-} F(x, u) = 0$. For every $u \in (0, 1)$, differentiating $F(x, u)$ with respect to $u$ by the product and chain rules yields
+\[
+\frac{\partial F}{\partial u}(x, u)
+  = u^{x - 3/2}(1 - u)^{x - 1}(1 + u)^{-2x - 1} \mathcal{D}(x, u),
+\]
+where
+\[
+\mathcal{D}(x, u)
+  = \Bigl(\bigl(x - \tfrac{1}{2}\bigr)(1 - u)(1 + u) - x u(1 + u) - 2x u(1 - u)\Bigr)R(x, u)
+    + u(1 - u)(1 + u)\frac{\partial R}{\partial u}(x, u).
+\]
+Putting the three integrands of $c_0(x)J(x) + c_1(x)J(x - 1) - c_2(x)J(x - 2)$ over the common factor $u^{x - 3/2}(1 - u)^{x - 1}(1 + u)^{-2x - 1}$, with $c_0(x) = 2(2x)(2x - 1)(2x - 2)(2x - 3)$, $c_1(x) = (7x^2 + 17x + 7)(2x - 2)(2x - 3)$, and $c_2(x) = x^2(2x - 1)^2$, produces the polynomial factor
+\[
+\mathcal{L}(x, u)
+  = (2 - 5u)\Bigl(c_0(x)u^2(1 - u)^2 + c_1(x)u(1 - u)(1 + u)^2 - c_2(x)(1 + u)^4\Bigr).
+\]
+Direct polynomial expansion in $\mathbb{Q}[x, u]$ verifies $\mathcal{L}(x, u) = \mathcal{D}(x, u)$ identically in both $x$ and $u$ (for example, at $u = 0$, $\mathcal{L}(x, 0) = -2x^2(2x - 1)^2 = (x - \frac{1}{2})(4x^2 - 8x^3)$, and at $u = 1$, $\mathcal{L}(x, 1) = 48x^2(2x - 1)^2 = -2x R(x, 1) = -2x(-24x + 96x^2 - 96x^3)$). Applying Lemma~\ref{lem:ftc}(2) and linearity of the interval integral yields \eqref{eq:J-rec}.
+\end{proof}
+
+\section{Double Integration by Parts, M\"obius Folding, and the Master Kernel $K_+(x)$}\label{sec:kernel}
+
+The recurrence \eqref{eq:J-rec} vanishes identically in its first two terms at $x = 1$ and $x = \frac{3}{2}$, forcing $J(-1) = 0$ and $J(-\frac{1}{2}) = 0$, and ceases to relate $J(0)$ to $J(-1)$ or $J(\frac{1}{2})$ to $J(-\frac{1}{2})$. We now perform a two-step integration by parts that extracts the exact bilinear factor $(2x + 1)(2x + 2)$ and moves the sign change of the integrand from $u = \frac{2}{5}$ to the saddle point $u = \frac{1}{3}$ of $\phi(u) = \frac{u(1 - u)}{(1 + u)^2}$, where the M\"obius involution $\sigma(u) = \frac{1 - u}{1 + 3u}$ folds the negative contribution on $(\frac{1}{3}, 1)$ onto the positive contribution on $(0, \frac{1}{3})$ with strictly positive excess.
+
+\begin{lemma}[Saddle-point and M\"obius-involution identities]\label{lem:mobius}
+For every $u \in (0, 1)$, one has $\phi(u) > 0$,
+\begin{equation}\label{eq:saddle-id}
+\frac{1}{8} - \phi(u) = \frac{(1 - 3u)^2}{8(1 + u)^2},
+\qquad
+\phi(\sigma(u)) = \phi(u),
+\end{equation}
+with $\sigma'(u) = -\frac{4}{(1 + 3u)^2}$, $\sigma(\sigma(u)) = u$, $\sigma(\frac{1}{3}) = \frac{1}{3}$, and $\sigma$ mapping $(0, \frac{1}{3})$ strictly decreasingly onto $(\frac{1}{3}, 1)$.
+\end{lemma}
+
+\begin{proof}
+Directly, $(1 + u)^2 - 8u(1 - u) = 1 - 6u + 9u^2 = (1 - 3u)^2$, and since $1 - \sigma(u) = \frac{4u}{1 + 3u}$ and $1 + \sigma(u) = \frac{2(1 + u)}{1 + 3u}$, we obtain $\phi(\sigma(u)) = \frac{4u(1 - u)}{4(1 + u)^2} = \phi(u)$.
+\end{proof}
+
+\begin{lemma}[Double integration by parts]\label{lem:double-ibp}
+For every real $x > -\frac{3}{2}$,
+\begin{equation}\label{eq:double-ibp}
+J(x) = (2x + 1)(2x + 2) \int_0^1 \frac{u^{x + 1/2}(1 - u)^{x + 1}(1 - 3u)}{(1 + u)^{2x + 3}}\,du.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Set $g_1(u) = \frac{u^{x + 1/2}(1 - u)^{x + 1}(3u - 1)}{(1 + u)^{2x + 2}}$ and $g_2(u) = \frac{u^{x + 1/2}(1 - u)^{x + 1}(1 - 3u)}{(1 + u)^{2x + 3}}$; both are integrable on $[0, 1]$ by Lemma~\ref{lem:ftc}(1) because $x + \frac{1}{2} > -1$ and $x + 1 > -\frac{1}{2}$. Consider
+\[
+F_1(u) = \frac{2\,u^{x + 3/2}(1 - u)^{x + 2}}{(1 + u)^{2x + 1}},
+\qquad
+F_2(u) = -\frac{2\,u^{x + 3/2}(1 - u)^{x + 2}}{(1 + u)^{2x + 2}}.
+\]
+Because $x + \frac{3}{2} > 0$ and $x + 2 > \frac{1}{2} > 0$, both $F_1$ and $F_2$ vanish as $u \to 0^+$ and as $u \to 1^-$. On $(0, 1)$,
+\[
+F_1'(u) = \frac{2\,u^{x + 1/2}(1 - u)^{x + 1}}{(1 + u)^{2x + 2}}
+  \Bigl(\bigl(x + \tfrac{3}{2}\bigr)(1 - u^2) - (x + 2)u(1 + u) - (2x + 1)u(1 - u)\Bigr).
+\]
+Multiplying the bracket by $2$ yields $(2 - 5u)(1 + u) - (2x + 1)(3u - 1)$, since the $x$-term is $2x\bigl((1 - u^2) - u(1 + u) - 2u(1 - u)\bigr) = 2x(1 - 3u) = -2x(3u - 1)$ and the constant-$x$ part is $3(1 - u^2) - 4u(1 + u) - 2u(1 - u) = 3 - 6u - 5u^2 = (2 - 5u)(1 + u) - (3u - 1)$. Hence $F_1'(u) = \frac{u^{x + 1/2}(1 - u)^{x + 1}(2 - 5u)}{(1 + u)^{2x + 1}} - (2x + 1)g_1(u)$, so Lemma~\ref{lem:ftc}(2) gives $J(x) = (2x + 1)\int_0^1 g_1(u)\,du$. Similarly, on $(0, 1)$,
+\[
+F_2'(u) = -\frac{2\,u^{x + 1/2}(1 - u)^{x + 1}}{(1 + u)^{2x + 3}}
+  \Bigl(\bigl(x + \tfrac{3}{2}\bigr)(1 - u^2) - (x + 2)u(1 + u) - (2x + 2)u(1 - u)\Bigr),
+\]
+and $-2\bigl((x + \frac{3}{2})(1 - u^2) - (x + 2)u(1 + u) - (2x + 2)u(1 - u)\bigr) = (3u - 1)(1 + u) - (2x + 2)(1 - 3u)$, since the $x$-part is $-2x(1 - 3u) = -(2x + 2)(1 - 3u) + 2(1 - 3u)$ and the remaining part is $-(3 - 8u - 3u^2) - 2(1 - 3u) = 3u^2 + 2u - 1 = (3u - 1)(1 + u)$. Thus $F_2'(u) = g_1(u) - (2x + 2)g_2(u)$, so Lemma~\ref{lem:ftc}(2) yields $\int_0^1 g_1(u)\,du = (2x + 2)\int_0^1 g_2(u)\,du$, proving \eqref{eq:double-ibp}.
+\end{proof}
+
+\begin{theorem}[M\"obius folding, strict positivity, and pole-free recurrence for $K_+(x)$]\label{thm:master-kernel}
+For every real $x > -\frac{3}{2}$, the master kernel $K_+(x)$ defined in \eqref{eq:phi-sigma-w}--\eqref{eq:def-K} is interval-integrable on $[0, \frac{1}{3}]$ and satisfies:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item Factorization: $J(x) = (2x + 1)(2x + 2)K_+(x)$.
+\item Strict positivity and monotonicity: $K_+(x) > 0$, and $K_+(y) < K_+(x)$ whenever $-\frac{3}{2} < x < y$.
+\item Strict exponential decay: $K_+(x + d) < 8^{-d} K_+(x)$ for every $d > 0$ (hence $K_+(x + n) < 8^{-n} K_+(x)$ for every integer $n \ge 1$).
+\item Sign decomposition of $J$: $J(-1) = J(-\frac{1}{2}) = 0$, $J(x) > 0$ for $-\frac{3}{2} < x < -1$ and for $x > -\frac{1}{2}$, and $J(x) < 0$ for $-1 < x < -\frac{1}{2}$.
+\item Pole-free recurrence: for every real $x > \frac{1}{2}$,
+\[
+4(2x + 2)(2x + 1)K_+(x) + 2(7x^2 + 17x + 7)K_+(x - 1) - x(2x - 1)K_+(x - 2) = 0.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Note that $w(u)$ is continuous on $[0, \frac{1}{3}]$ and strictly positive on $(0, \frac{1}{3})$, because the denominator is strictly positive on $[0, \frac{1}{3}]$ and $(1 - 3u)^4 > 0$ on $(0, \frac{1}{3})$; writing $\phi(u)^{x + 1/2} w(u) = u^{x + 1/2} \cdot (1 - u)^{x + 1/2}(1 + u)^{-(2x + 1)} w(u)$ proves interval-integrability for every $x > -\frac{3}{2}$.
+
+For part~(1), split $\int_0^1 g_2(u)\,du = \int_0^{1/3} g_2(u)\,du + \int_{1/3}^1 g_2(v)\,dv$ in \eqref{eq:double-ibp} and substitute $v = \sigma(u)$ on each compact subinterval $[\varepsilon, \frac{1}{3}]$ ($0 < \varepsilon < \frac{1}{3}$), sending $\varepsilon \to 0^+$ to obtain $\int_{1/3}^1 g_2(v)\,dv = \int_0^{1/3} g_2(\sigma(u))\frac{4}{(1 + 3u)^2}\,du$. For every $t \in (0, 1)$, $g_2(t) = \phi(t)^{x + 1/2} \frac{\sqrt{1 - t}\,(1 - 3t)}{(1 + t)^2}$. Using $\phi(\sigma(u)) = \phi(u)$, $1 - \sigma(u) = \frac{4u}{1 + 3u}$, $1 - 3\sigma(u) = -\frac{2(1 - 3u)}{1 + 3u}$, and $1 + \sigma(u) = \frac{2(1 + u)}{1 + 3u}$, we find on $(0, \frac{1}{3})$:
+\[
+g_2(u) + g_2(\sigma(u))\frac{4}{(1 + 3u)^2}
+  = \phi(u)^{x + 1/2} \frac{1 - 3u}{(1 + u)^2(1 + 3u)^{3/2}}
+    \Bigl(\sqrt{1 - u}\,(1 + 3u)^{3/2} - 4\sqrt{u}\Bigr).
+\]
+Rationalizing the difference of square roots via the exact quartic factorization
+\begin{equation}\label{eq:quartic}
+(1 - u)(1 + 3u)^3 - 16u
+  = (1 + 8u + 18u^2 - 27u^4) - 16u
+  = 1 - 8u + 18u^2 - 27u^4
+  = (1 - 3u)^3(1 + u)
+\end{equation}
+cancels a factor of $1 + u$ and yields $g_2(u) + g_2(\sigma(u))\frac{4}{(1 + 3u)^2} = \phi(u)^{x + 1/2} w(u)$ on $(0, \frac{1}{3})$. The fourth power $(1 - 3u)^4$ in $w(u)$ arises from multiplying the initial factor $1 - 3u$ by $(1 - 3u)^3$ from \eqref{eq:quartic}. Integrating over $[0, \frac{1}{3}]$ and combining with \eqref{eq:double-ibp} gives $J(x) = (2x + 1)(2x + 2)K_+(x)$.
+
+For parts~(2)--(4), on $(0, \frac{1}{3})$ we have $0 < \phi(u) < \frac{1}{8}$ by \eqref{eq:saddle-id} and $w(u) > 0$. Thus $\phi(u)^{x + 1/2} w(u) > 0$ gives $K_+(x) > 0$; for any $d > 0$, $8^{-d} K_+(x) - K_+(x + d) = \int_0^{1/3} (8^{-d} - \phi(u)^d)\phi(u)^{x + 1/2} w(u)\,du > 0$ gives $K_+(x + d) < 8^{-d} K_+(x) < K_+(x)$; and part~(4) follows immediately from part~(1) and $K_+(x) > 0$.
+
+For part~(5), substitute $J(t) = (2t + 1)(2t + 2)K_+(t)$ at $t \in \{x, x - 1, x - 2\}$ into Theorem~\ref{thm:zeilberger}. Using $(2(x - 1) + 1, 2(x - 1) + 2) = (2x - 1, 2x)$ and $(2(x - 2) + 1, 2(x - 2) + 2) = (2x - 3, 2x - 2)$, the left-hand side of \eqref{eq:J-rec} factors identically as
+\begin{multline*}
+\frac{1}{2}(2x)(2x - 1)(2x - 2)(2x - 3) \\
+  \times \Bigl(4(2x + 2)(2x + 1)K_+(x) + 2(7x^2 + 17x + 7)K_+(x - 1) - x(2x - 1)K_+(x - 2)\Bigr) = 0.
+\end{multline*}
+When $x > \frac{1}{2}$ and $x \notin \{1, \frac{3}{2}\}$, the prefactor is nonzero, so dividing by it yields \eqref{eq:K-rec}. Finally, $t \mapsto K_+(t)$ is continuous on $(-\frac{3}{2}, \infty)$ by Lebesgue's dominated convergence theorem: for any $t_0 > -\frac{3}{2}$, choose $\delta > 0$ with $t_0 - \delta > -\frac{3}{2}$; since $\phi(u) \in (0, 1)$ on $(0, \frac{1}{3})$, every $t > t_0 - \delta$ obeys $0 \le \phi(u)^{t + 1/2} w(u) \le \phi(u)^{t_0 - \delta + 1/2} w(u)$, which is integrable on $[0, \frac{1}{3}]$. Approximating $x_0 \in \{1, \frac{3}{2}\}$ along $x_0 + \frac{1}{k + 4} \notin \{1, \frac{3}{2}\}$ and passing to the limit extends \eqref{eq:K-rec} to all real $x > \frac{1}{2}$, including the two previously singular points $x = 1$ and $x = \frac{3}{2}$.
+\end{proof}
+
+\section{Closed-Form Evaluation of the Shifted Continuum $A_s$}\label{sec:continuum}
+
+Fix any real shift parameter $s > -\frac{1}{2}$. Motivated by the pole-free recurrence \eqref{eq:K-rec} and the factorial normalization \eqref{eq:prod-bs}, define $M_s : \mathbb{N} \to \mathbb{R}$ by
+\begin{equation}\label{eq:def-Ms}
+M_s(0) = -\frac{1}{2}K_+(s - 1),
+\quad
+M_s(n + 1) = (-2)^n K_+(n + s) \prod_{k=0}^{n} \bigl(2(k + s) + 1\bigr)\bigl(2(k + s) + 2\bigr)
+\quad (n \ge 0),
+\end{equation}
+and the continuum value function $V(s)$ by \eqref{eq:def-V}.
+
+\begin{lemma}[Minimal-solution recurrence and Wronskian sum formula]\label{lem:Ms}
+Let $s > -\frac{1}{2}$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $M_s$ is a solution of the shifted recurrence \eqref{eq:shift-rec}, namely $M_s(n + 2) = a_s(n + 1)M_s(n + 1) + b_s(n + 1)M_s(n)$ for all $n \ge 0$.
+\item For every $n \ge 0$, $M_s(n) = \frac{1}{2}K_+(s - 1)\bigl(V(s)\widetilde{Q}_{s,n} - \widetilde{P}_{s,n}\bigr)$, and hence
+\begin{equation}\label{eq:err-Ms}
+V(s) - \mathrm{CF}_n(a_s, b_s) = \frac{2(-1)^n |M_s(n + 1)|}{K_+(s - 1) Q_s(n)},
+\end{equation}
+where $|M_s(n + 1)| = (-1)^n M_s(n + 1) > 0$.
+\item Writing $t_s(n) = \frac{Q_s(n)}{|M_s(n + 1)|} > 0$, one has the exact factorial-free Wronskian sum identity
+\begin{equation}\label{eq:ts-sum}
+t_s(n + 1) + t_s(n)
+  = \frac{K_+(s - 1)}{8^{n+1}\bigl(2(n + 1 + s) + 1\bigr)\bigl(2(n + 1 + s) + 2\bigr) K_+(n + 1 + s) K_+(n + s)}
+\qquad (n \ge 0).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For part~(1), at $n = 0$, put $x = s + 1 > \frac{1}{2}$; using $a_s(1) = 7x^2 + 17x + 7$, $b_s(1) = 2x^2(2x - 1)^2 = \frac{1}{2}(2s + 1)^2(2s + 2)^2$, $M_s(0) = -\frac{1}{2}K_+(x - 2)$, $M_s(1) = (2s + 1)(2s + 2)K_+(x - 1)$, and $M_s(2) = -2(2s + 1)(2s + 2)(2x + 1)(2x + 2)K_+(x)$, the difference $M_s(2) - a_s(1)M_s(1) - b_s(1)M_s(0)$ equals $-\frac{1}{2}(2s + 1)(2s + 2)$ times the left-hand side of \eqref{eq:K-rec} at $x = s + 1$, hence vanishes. For $n = m + 1 \ge 1$, put $x = m + 2 + s > \frac{3}{2}$ and $\Pi_m = \prod_{k=0}^{m} (2(k + s) + 1)(2(k + s) + 2)$; then $M_s(m + 3) - a_s(m + 2)M_s(m + 2) - b_s(m + 2)M_s(m + 1)$ equals $(-2)^m \Pi_m (2x - 1)(2x)$ times the left-hand side of \eqref{eq:K-rec} at $x$, hence also vanishes.
+
+For part~(2), both $M_s(n)$ and $Z_n = \frac{1}{2}K_+(s - 1)\bigl(V(s)\widetilde{Q}_{s,n} - \widetilde{P}_{s,n}\bigr)$ satisfy \eqref{eq:shift-rec}, with matching initial values $Z_0 = -\frac{1}{2}K_+(s - 1) = M_s(0)$ and $Z_1 = \frac{1}{2}K_+(s - 1)(V(s) - a_s(0)) = (2s + 1)(2s + 2)K_+(s) = M_s(1)$ by \eqref{eq:def-V}, so $M_s(n) = Z_n$ for all $n \ge 0$. Since $2(k + s) + 1 > 0$ and $K_+(n + s) > 0$ (as $n + s > -\frac{1}{2} > -\frac{3}{2}$), $(-1)^n M_s(n + 1) > 0$; setting $n \mapsto n + 1$ and dividing by $\frac{1}{2}K_+(s - 1)Q_s(n) > 0$ yields \eqref{eq:err-Ms} via Lemma~\ref{lem:ew}(2).
+
+For part~(3), apply the Wronskian recursion \eqref{eq:wronskian-step} to $M_s$ and $\widetilde{Q}_s$: from $M_s(1)\widetilde{Q}_{s,0} - M_s(0)\widetilde{Q}_{s,1} = -M_s(0) = \frac{1}{2}K_+(s - 1)$ and \eqref{eq:prod-bs}, we obtain
+\begin{multline*}
+M_s(n + 2)Q_s(n) - M_s(n + 1)Q_s(n + 1) \\
+  = (-1)^{n+1}\frac{1}{2}K_+(s - 1) \cdot 2^{-(n+1)}
+    \left(\prod_{k=0}^{n} \bigl(2(k + s) + 1\bigr)\bigl(2(k + s) + 2\bigr)\right)^2.
+\end{multline*}
+Multiplying by $(-1)^{n+1}$ gives $|M_s(n + 2)|Q_s(n) + |M_s(n + 1)|Q_s(n + 1)$ on the left; dividing by $|M_s(n + 2)|\,|M_s(n + 1)|$ cancels the squared product completely and collapses $2^{-(n+1)} \cdot \frac{1}{2} \cdot 2^{-(n+1)} \cdot 2^{-n} = 2^{-(3n + 3)} = 8^{-(n+1)}$, giving \eqref{eq:ts-sum}.
+\end{proof}
+
+\begin{theorem}[Convergence, bracketing, and representations of the continuum $A_s$]\label{thm:continuum}
+For every real $s > -\frac{1}{2}$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $V(s) > 0$ and $\lim_{n \to \infty} \mathrm{CF}_n(a_s, b_s) = V(s)$.
+\item For every $n \ge 0$, $(-1)^n\bigl(V(s) - \mathrm{CF}_n(a_s, b_s)\bigr) > 0$, and for every $m \ge 0$,
+\[
+\mathrm{CF}_{2m}(a_s, b_s) < \mathrm{CF}_{2m + 2}(a_s, b_s) < V(s)
+  < \mathrm{CF}_{2m + 3}(a_s, b_s) < \mathrm{CF}_{2m + 1}(a_s, b_s).
+\]
+\item The Euler--Wallis series converges: $\sum_{k=0}^{n} \frac{(-1)^k \prod_{j=0}^{k} b_s(j + 1)}{Q_s(k)Q_s(k + 1)} \to V(s) - a_s(0)$ as $n \to \infty$.
+\item For every $s > \frac{1}{2}$, $V(s) = \frac{s(2s - 1)K_+(s - 2)}{2 K_+(s - 1)}$. For every $s > -\frac{1}{2}$ with $s \notin \{0, \frac{1}{2}\}$, $V(s) = 7s^2 + 17s + 7 + \frac{4s(2s - 1)J(s)}{J(s - 1)}$. At the boundary $s = -\frac{1}{2}$, $\mathrm{CF}_n(a_{-1/2}, b_{-1/2}) = \frac{1}{4}$ for every $n \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $2s + 1 > 0$, $2s + 2 > 1$, $K_+(s) > 0$, and $K_+(s - 1) > 0$, the integral term in \eqref{eq:def-V} is strictly positive, while $7s^2 + 17s + 7 = 7(s + \frac{1}{2})^2 + 10(s + \frac{1}{2}) + \frac{1}{4} > \frac{1}{4} > 0$, so $V(s) > \frac{1}{4} > 0$.
+
+Let $r_s(n)$ denote the right-hand side of \eqref{eq:ts-sum}. Setting $t = n + 1 + s > \frac{1}{2}$ and applying $K_+(n + 1 + s) < \frac{1}{8}K_+(n + s)$ from Theorem~\ref{thm:master-kernel}(3), we have
+\[
+\frac{|M_s(n + 2)|}{|M_s(n + 1)|}
+  \le \frac{1}{4}(2t + 1)(2t + 2)
+   = t^2 + \frac{3}{2}t + \frac{1}{2}
+   < 7t^2 + 17t + 7
+   = a_s(n + 1)
+  \le \frac{Q_s(n + 1)}{Q_s(n)},
+\]
+since $6t^2 + \frac{31}{2}t + \frac{13}{2} > 0$ and $Q_s(n + 1) \ge a_s(n + 1)Q_s(n)$. Therefore $t_s(n) \le t_s(n + 1)$ and $2 t_s(n + 1) \ge t_s(n + 1) + t_s(n) = r_s(n)$, so \eqref{eq:err-Ms} and $K_+(n + 1 + s)K_+(n + s) \le 8^{-(2n + 1)} K_+(s)^2$ give
+\begin{equation}\label{eq:prelim-bound}
+\begin{aligned}
+\bigl|V(s) - \mathrm{CF}_{n+1}(a_s, b_s)\bigr|
+  &= \frac{2}{K_+(s - 1) t_s(n + 1)}
+   \le \frac{4}{K_+(s - 1) r_s(n)} \\
+  &\le \frac{4 K_+(s)^2}{K_+(s - 1)^2}
+       \bigl(2(n + 1 + s) + 1\bigr)\bigl(2(n + 1 + s) + 2\bigr) 8^{-n}.
+\end{aligned}
+\end{equation}
+Since $n^k 8^{-n} \to 0$ for each $k \in \{0, 1, 2\}$, the right-hand side of \eqref{eq:prelim-bound} tends to $0$ as $n \to \infty$, proving part~(1).
+
+In part~(2), strict sign alternation follows from \eqref{eq:err-Ms} since $|M_s(n + 1)|, K_+(s - 1), Q_s(n) > 0$. Combining adjacent differences \eqref{eq:ew-diff} yields the two-step Euler--Wallis identity
+\[
+\mathrm{CF}_{k + 2}(a_s, b_s) - \mathrm{CF}_k(a_s, b_s)
+  = \frac{(-1)^k a_s(k + 2) \prod_{j=0}^{k} b_s(j + 1)}{Q_s(k) Q_s(k + 2)},
+\]
+which has sign $(-1)^k$ because $a_s(k + 2) > 0$ and $b_s(j + 1) > 0$, yielding the strict alternating chain. Part~(3) follows by telescoping \eqref{eq:ew-diff}: $a_s(0) + \sum_{k=0}^{n} (\mathrm{CF}_{k+1} - \mathrm{CF}_k) = \mathrm{CF}_{n+1}(a_s, b_s) \to V(s)$. In part~(4), dividing \eqref{eq:K-rec} at $x = s > \frac{1}{2}$ by $2 K_+(s - 1) > 0$ yields the first identity; substituting $K_+(s) = \frac{J(s)}{(2s + 1)(2s + 2)}$ and $K_+(s - 1) = \frac{J(s - 1)}{(2s - 1)(2s)}$ into \eqref{eq:def-V} gives the second; and at $s = -\frac{1}{2}$, $b_{-1/2}(1) = 0$ gives $T_n(a_{-1/2}, b_{-1/2}; 1) = 0$ and $\mathrm{CF}_n(a_{-1/2}, b_{-1/2}) = a_{-1/2}(0) = \frac{7}{4} - \frac{17}{2} + 7 = \frac{1}{4}$.
+\end{proof}
+
+\section{Closed-Form Base Integrals, Resolution of Both Conjectures, and Irrationality}\label{sec:conjectures}
+
+\subsection{Exact evaluation of $K_+(-1)$, $K_+(0)$, $K_+(-\frac{1}{2})$, and $K_+(\frac{1}{2})$}
+To evaluate $V(0)$ and $V(\frac{1}{2})$, we compute the four rationalized elementary integrals $J(0)$, $J(1)$, $J(\frac{1}{2})$, and $J(\frac{3}{2})$ via explicit antiderivatives and step backward to $K_+(-1)$ and $K_+(-\frac{1}{2})$ through the pole-free recurrence \eqref{eq:K-rec} at the two desingularized points $x = 1$ and $x = \frac{3}{2}$.
+
+\begin{lemma}[Elementary base values of $J$ and $K_+$]\label{lem:base-vals}
+Let $L = \log(1 + \sqrt{2})$ and $W_C = 5 - 4\sqrt{2}\,L$. Then
+\begin{equation}\label{eq:base-int}
+J(0) = 22 - 7\pi,
+\quad
+J(1) = \frac{219\pi - 688}{4},
+\quad
+K_+(-1) = 2(\pi - 3),
+\quad
+K_+(0) = \frac{22 - 7\pi}{2},
+\end{equation}
+and
+\begin{equation}\label{eq:base-half}
+\begin{aligned}
+J\Bigl(\frac{1}{2}\Bigr) &= 69\sqrt{2}\,L - 86, &
+  J\Bigl(\frac{3}{2}\Bigr) &= \frac{8479 - \frac{13605}{2}\sqrt{2}\,L}{24}, \\
+K_+\Bigl(-\frac{1}{2}\Bigr) &= 2 W_C, &
+  K_+\Bigl(\frac{1}{2}\Bigr) &= \frac{1 - 69 W_C}{24}.
+\end{aligned}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $n \in \mathbb{N}$, substituting $u = t^2$ ($du = 2t\,dt$, $t \in [0, 1]$) in \eqref{eq:def-J} gives
+\[
+J(n) = \int_0^1 \frac{2 t^{2n + 2}(1 - t^2)^{n + 1}(2 - 5t^2)}{(1 + t^2)^{2n + 1}}\,dt.
+\]
+At $n = 0$ and $n = 1$, define on $[0, 1]$ the elementary antiderivatives
+\begin{align*}
+A_0(t) &= 2t^5 - 8t^3 + 28t - 28\arctan t, \\
+A_1(t) &= \frac{14t}{(1 + t^2)^2} - \frac{83t}{1 + t^2} - 150t + 18t^3 - 2t^5 + 219\arctan t.
+\end{align*}
+Direct differentiation verifies $A_0'(t) = \frac{2t^2(1 - t^2)(2 - 5t^2)}{1 + t^2}$ and $A_1'(t) = \frac{2t^4(1 - t^2)^2(2 - 5t^2)}{(1 + t^2)^3}$ on $\mathbb{R}$. Since $\arctan 0 = 0$ and $\arctan 1 = \frac{\pi}{4}$, evaluating $A_0(1) - A_0(0) = 22 - 7\pi$ and $A_1(1) - A_1(0) = \frac{7}{2} - \frac{83}{2} - 134 + \frac{219\pi}{4} = \frac{219\pi - 688}{4}$ yields $J(0)$ and $J(1)$. By \eqref{eq:J-factor}, $K_+(0) = \frac{J(0)}{2} = \frac{22 - 7\pi}{2}$ and $K_+(1) = \frac{J(1)}{12} = \frac{219\pi - 688}{48}$. Inserting $x = 1$ into \eqref{eq:K-rec} gives
+\[
+K_+(-1) = 48 K_+(1) + 62 K_+(0) = (219\pi - 688) + 31(22 - 7\pi) = 2(\pi - 3).
+\]
+
+For half-integer arguments $n + \frac{1}{2}$ ($n \in \mathbb{N}$), substituting $u = 1 - v^2$ ($du = -2v\,dv$, $1 - u = v^2$, $1 + u = 2 - v^2$, $2 - 5u = 5v^2 - 3$, $v \in [0, 1]$) in \eqref{eq:def-J} gives
+\[
+J\Bigl(n + \frac{1}{2}\Bigr)
+  = \int_0^1 \frac{2 v^{2n + 4}(1 - v^2)^{n + 1}(5v^2 - 3)}{(2 - v^2)^{2n + 2}}\,dv.
+\]
+Set $\Lambda(v) = \log\frac{\sqrt{2} + v}{\sqrt{2} - v}$ for $v \in [0, 1]$, so $\Lambda'(v) = \frac{2\sqrt{2}}{2 - v^2}$, $\Lambda(0) = 0$, and $\Lambda(1) = \log\bigl((1 + \sqrt{2})^2\bigr) = 2 L$. Define on $[0, 1]$ the antiderivatives
+\begin{align*}
+B_0(v) &= -\frac{14v}{2 - v^2} - 62v - 8v^3 - 2v^5 + \frac{69}{\sqrt{2}}\Lambda(v), \\
+B_1(v) &= \frac{28v}{3(2 - v^2)^3} - \frac{319v}{6(2 - v^2)^2}
+  + \frac{1305v}{8(2 - v^2)} + 214v + 18v^3 + 2v^5 - \frac{4535}{16\sqrt{2}}\Lambda(v).
+\end{align*}
+Differentiation verifies $B_0'(v) = \frac{2v^4(1 - v^2)(5v^2 - 3)}{(2 - v^2)^2}$ and $B_1'(v) = \frac{2v^6(1 - v^2)^2(5v^2 - 3)}{(2 - v^2)^4}$ on $[0, 1]$. Hence $J(\frac{1}{2}) = B_0(1) - B_0(0) = 69\sqrt{2}\,L - 86$ and $J(\frac{3}{2}) = B_1(1) - B_1(0) = \frac{8479}{24} - \frac{4535}{16}\sqrt{2}\,L = \frac{8479 - \frac{13605}{2}\sqrt{2}\,L}{24}$. By \eqref{eq:J-factor}, $K_+(\frac{1}{2}) = \frac{J(1/2)}{6} = \frac{69\sqrt{2}\,L - 86}{6} = \frac{1 - 69 W_C}{24}$ and $K_+(\frac{3}{2}) = \frac{J(3/2)}{20} = \frac{8479 - \frac{13605}{2}\sqrt{2}\,L}{480}$. Inserting $x = \frac{3}{2}$ into \eqref{eq:K-rec} (where $4(2x + 2)(2x + 1) = 80$, $2(7x^2 + 17x + 7) = \frac{193}{2}$, and $x(2x - 1) = 3$) gives
+\begin{align*}
+3 K_+\Bigl(-\frac{1}{2}\Bigr)
+  &= 80 K_+\Bigl(\frac{3}{2}\Bigr) + \frac{193}{2} K_+\Bigl(\frac{1}{2}\Bigr) \\
+  &= \frac{8479 - \frac{13605}{2}\sqrt{2}\,L}{6} + \frac{193(69\sqrt{2}\,L - 86)}{12}
+   = 30 - 24\sqrt{2}\,L = 6 W_C,
+\end{align*}
+since $2 \cdot 8479 - 193 \cdot 86 = 360$ and $193 \cdot 69 - 13605 = -288$. Dividing by $3$ gives $K_+(-\frac{1}{2}) = 2 W_C$.
+\end{proof}
+
+\begin{theorem}[Strictly positive integral identities]\label{thm:pos-int}
+The identities \eqref{eq:pos-pi} and \eqref{eq:pos-wc} hold, together with $22 - 7\pi = 2 K_+(0) > 0$, $219\pi - 688 = 48 K_+(1) > 0$, and $1 - 69 W_C = 24 K_+(\frac{1}{2}) > 0$; in particular, $3 < \frac{688}{219} < \pi < \frac{22}{7}$ and $0 < W_C < \frac{1}{69}$.
+\end{theorem}
+
+\begin{proof}
+Combine Lemma~\ref{lem:base-vals} with $K_+(x) > 0$ from Theorem~\ref{thm:master-kernel}(2), rewriting $\phi(u)^{-1 + 1/2} = \frac{1 + u}{\sqrt{u(1 - u)}}$ at $x = -1$ and $\phi(u)^{-1/2 + 1/2} = 1$ at $x = -\frac{1}{2}$.
+\end{proof}
+
+\subsection{Unconditional proofs of Conjectures \eqref{eq:conj-a} and \eqref{eq:conj-cohen}, and irrationality of $V(k)$}
+Substituting \eqref{eq:base-int} and \eqref{eq:base-half} into \eqref{eq:def-V} collapses the polynomial head $7s^2 + 17s + 7$:
+\begin{align}
+V(0)
+  &= 7 + \frac{2 \cdot 1 \cdot 2 \cdot \frac{22 - 7\pi}{2}}{2(\pi - 3)}
+   = 7 + \frac{22 - 7\pi}{\pi - 3}
+   = \frac{1}{\pi - 3}, \label{eq:V0} \\
+V\Bigl(\frac{1}{2}\Bigr)
+  &= \frac{69}{4} + \frac{2 \cdot 2 \cdot 3 \cdot \frac{1 - 69 W_C}{24}}{2 W_C}
+   = \frac{69}{4} + \frac{1 - 69 W_C}{4 W_C}
+   = \frac{1}{4 W_C}. \label{eq:Vhalf}
+\end{align}
+
+\begin{theorem}[Resolution of Maher EL HMISSI's Conjecture \eqref{eq:conj-a} and arithmetic consequences]\label{thm:conj-a}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item Primary and dual convergence: $\lim_{n \to \infty} \mathrm{CF}_n(a, b) = \frac{1}{\pi - 3}$ and $\lim_{n \to \infty} \bigl(3 + \frac{Q_n}{P_n}\bigr) = \pi$.
+\item Exact Pad\'e remainders: for every $n \ge 0$, $Q_n - (\pi - 3)P_n = (-2)^n (2n)!\,J(n) = (-2)^n (2n + 2)!\,K_+(n)$.
+\item Strict alternating bracketing: for every $m \ge 0$,
+\begin{gather*}
+\mathrm{CF}_{2m}(a, b) < \mathrm{CF}_{2m + 2}(a, b) < \frac{1}{\pi - 3}
+  < \mathrm{CF}_{2m + 3}(a, b) < \mathrm{CF}_{2m + 1}(a, b), \\
+3 + \frac{Q_{2m + 1}}{P_{2m + 1}} < 3 + \frac{Q_{2m + 3}}{P_{2m + 3}} < \pi
+  < 3 + \frac{Q_{2m + 2}}{P_{2m + 2}} < 3 + \frac{Q_{2m}}{P_{2m}}.
+\end{gather*}
+\item Euler--Wallis series: both absolutely summable in $\mathbb{R}$,
+\[
+\frac{1}{\pi - 3} - 7 = \sum_{k=0}^{\infty} \frac{(-1)^k 2^{-(k+1)} ((2k + 2)!)^2}{Q_k Q_{k+1}},
+\qquad
+\frac{22}{7} - \pi = \sum_{k=0}^{\infty} \frac{(-1)^k 2^{-(k+1)} ((2k + 2)!)^2}{P_k P_{k+1}}.
+\]
+\item Higher integer shifts and irrationality: $V(1) = \frac{2(\pi - 3)}{22 - 7\pi}$, $V(2) = \frac{72(22 - 7\pi)}{219\pi - 688}$, and $V(k)$ is irrational for every $k \in \mathbb{N}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows from Theorem~\ref{thm:continuum}(1) at $s = 0$, \eqref{eq:V0}, and inversion $3 + (\mathrm{CF}_n(a, b))^{-1} = 3 + \frac{Q_n}{P_n} \to \pi$ since $P_n > 0$ and $\pi - 3 > 0$. Part~(2) follows from Lemma~\ref{lem:Ms}(2) at $s = 0$, $K_+(-1) = 2(\pi - 3)$, Lemma~\ref{lem:scaling}(1), and $J(n) = (2n + 1)(2n + 2)K_+(n)$. Part~(3) follows from Theorem~\ref{thm:continuum}(2) and order-reversing inversion on $(0, \infty)$. For part~(4), $\prod_{j=0}^{k} b(j + 1) = 2^{-(k+1)}((2k + 2)!)^2$ by \eqref{eq:prod-bs}, so the partial sums of the first series telescope to $\mathrm{CF}_{n+1}(a, b) - 7 \to \frac{1}{\pi - 3} - 7$ and those of the second telescope via $\frac{Q_k}{P_k} - \frac{Q_{k+1}}{P_{k+1}} = \frac{(-1)^k 2^{-(k+1)}((2k + 2)!)^2}{P_k P_{k+1}}$ to $\frac{1}{7} - \frac{Q_{n+1}}{P_{n+1}} \to \frac{22}{7} - \pi$ (at $k = 0$ the term is $\frac{2}{7 \cdot 219} = \frac{22}{7} - \frac{688}{219}$, and at $k = 1$ it is $-\frac{144}{219 \cdot 15615} = \frac{688}{219} - \frac{16352}{5205}$). For absolute summability, $X_{n+2} = a(n + 2)X_{n+1} + b(n + 2)X_n$ ($X_n = Q_n$ or $P_n$) obeys $X_{n+1} \ge a(n + 1)X_n$ and
+\[
+a(n + 2)a(n + 1) - b(n + 2) = 41n^4 + 476n^3 + 1949n^2 + 3366n + 2067 > 0
+\qquad (n \ge 0),
+\]
+so $b(n + 2)X_n \le a(n + 2)X_{n+1}$, $X_{n+2} \ge 2 b(n + 2)X_n$, and the absolute term $u_n = \frac{\prod_{j=0}^{n} b(j + 1)}{X_n X_{n+1}}$ obeys $u_{n+1} \le \frac{1}{2}u_n$, yielding absolute convergence by geometric comparison.
+
+For part~(5), Theorem~\ref{thm:continuum}(4) gives the M\"obius shift recurrence
+\begin{equation}\label{eq:V-mobius}
+V(k + 1) = \frac{b(k + 1)}{V(k) - a(k)}
+\qquad (k \ge 0),
+\end{equation}
+since $V(k + 1) = \frac{(k + 1)(2k + 1)K_+(k - 1)}{2 K_+(k)}$ while $V(k) - a(k) = \frac{2(2k + 1)(2k + 2)K_+(k)}{K_+(k - 1)}$, whose product equals $2(k + 1)^2(2k + 1)^2 = b(k + 1)$. At $k = 0$ and $k = 1$ this yields $V(1) = \frac{2(\pi - 3)}{22 - 7\pi}$ and $V(2) = \frac{72(22 - 7\pi)}{219\pi - 688}$. Finally, $V(0) = \frac{1}{\pi - 3}$ is irrational because $\pi$ is irrational, and if $V(k)$ is irrational then $V(k + 1)$ is irrational by \eqref{eq:V-mobius}, since $a(k), b(k + 1) \in \mathbb{Q}$ with $b(k + 1) > 0$ and $V(k + 1) > 0$, so rationality of $V(k + 1)$ would force $V(k) = a(k) + \frac{b(k + 1)}{V(k + 1)} \in \mathbb{Q}$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Initial convergents of Maher EL HMISSI's continued fraction \eqref{eq:conj-a} ($s = 0$), with limit $V(0) = 1/(\pi - 3) = 7.062513305931\ldots$ and normalized error limit $\pi / (486(\pi - 3)^2) = 0.32242756\ldots$, writing $\delta_n = (-1)^n(V(0) - P_n / Q_n)$.}\label{tab:el-hmissi}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}rrrlrr@{}}
+\toprule
+$n$ & $P_n$ & $Q_n$ & $3 + Q_n / P_n$ (reduced) & $\delta_n$ & $n^3 8^n \delta_n$ \\
+\midrule
+$0$ & $7$ & $1$ & $22 / 7$ & $6.251331 \times 10^{-2}$ & --- \\
+$1$ & $219$ & $31$ & $688 / 219$ & $2.002823 \times 10^{-3}$ & $0.01602258$ \\
+$2$ & $15615$ & $2211$ & $16352 / 5205$ & $9.810919 \times 10^{-5}$ & $0.05023190$ \\
+$3$ & $1987965$ & $281481$ & $2081792 / 662655$ & $6.011536 \times 10^{-6}$ & $0.08310348$ \\
+$4$ & $396233775$ & $56103795$ & $27662336 / 8805195$ & $4.224443 \times 10^{-7}$ & $0.11074124$ \\
+$5$ & $113845676175$ & $16119711315$ & $2649309184 / 843301305$ & $3.257163 \times 10^{-8}$ & $0.13341339$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Resolution of Henri Cohen's shifted Conjecture \eqref{eq:conj-cohen} and consequences]\label{thm:conj-cohen}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item Primary and logarithmic convergence: $\lim_{n \to \infty} \mathrm{CF}_n(a_C, b_C) = \frac{1}{W_C} = \frac{1}{5 - 4\sqrt{2}\log(1 + \sqrt{2})}$ and $\lim_{n \to \infty} \frac{1}{8}\bigl(5 - \frac{Q_{C,n}}{P_{C,n}}\bigr) = \frac{\log(1 + \sqrt{2})}{\sqrt{2}}$.
+\item Exact Pad\'e remainders: for every $n \ge 0$, $Q_{C,n} - W_C P_{C,n} = 4(-8)^n (2n + 1)!\,J(n + \frac{1}{2}) = 4(-8)^n (2n + 3)!\,K_+(n + \frac{1}{2})$.
+\item Strict alternating bracketing: for every $m \ge 0$,
+\[
+\mathrm{CF}_{2m}(a_C, b_C) < \mathrm{CF}_{2m + 2}(a_C, b_C) < \frac{1}{W_C}
+  < \mathrm{CF}_{2m + 3}(a_C, b_C) < \mathrm{CF}_{2m + 1}(a_C, b_C).
+\]
+\item Euler--Wallis series and next shift: $\frac{1}{W_C} = 69 + \sum_{k=0}^{\infty} \frac{(-1)^k 8^{k+1}((2k + 3)!)^2}{Q_{C,k} Q_{C,k+1}}$ (absolutely summable in $\mathbb{R}$), and $V(\frac{3}{2}) = \frac{72 W_C}{1 - 69 W_C}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Combine Lemma~\ref{lem:scaling}(2) ($\mathrm{CF}_n(a_C, b_C) = 4\,\mathrm{CF}_n(a_{1/2}, b_{1/2})$), Theorem~\ref{thm:continuum} at $s = \frac{1}{2}$, and \eqref{eq:Vhalf} ($4 V(\frac{1}{2}) = \frac{1}{W_C}$). Since $W_C > 0$, $\frac{1}{8}(5 - (\mathrm{CF}_n(a_C, b_C))^{-1}) \to \frac{5 - W_C}{8} = \frac{\log(1 + \sqrt{2})}{\sqrt{2}}$. For part~(2), Lemma~\ref{lem:Ms}(2) at $s = \frac{1}{2}$ with $K_+(-\frac{1}{2}) = 2 W_C$ and $V(\frac{1}{2}) = \frac{1}{4 W_C}$ yields $\frac{1}{4}(Q_{1/2}(n) - 4 W_C P_{1/2}(n)) = (-2)^n (2n + 3)!\,K_+(n + \frac{1}{2})$; multiplying by $4^{n+1}$ gives $Q_{C,n} - W_C P_{C,n} = 4(-8)^n (2n + 3)!\,K_+(n + \frac{1}{2}) = 4(-8)^n (2n + 1)!\,J(n + \frac{1}{2})$. For part~(4), $\prod_{j=0}^{k} b_C(j + 1) = 16^{k+1} 2^{-(k+1)}((2k + 3)!)^2 = 8^{k+1}((2k + 3)!)^2$, absolute summability follows from $a_C(n + 2)a_C(n + 1) - b_C(n + 2) = 656n^4 + 8928n^3 + 43592n^2 + 91080n + 68789 > 0$, and Theorem~\ref{thm:continuum}(4) at $s = \frac{3}{2}$ yields $V(\frac{3}{2}) = \frac{\frac{3}{2} \cdot 2 \cdot 2 W_C}{2 \cdot (1 - 69 W_C)/24} = \frac{72 W_C}{1 - 69 W_C}$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Initial convergents of Henri Cohen's shifted continued fraction \eqref{eq:conj-cohen}, with limit $W_C^{-1} = 1/(5 - 4\sqrt{2}\log(1 + \sqrt{2})) = 70.432063984270\ldots$ and normalized error limit $\pi / (972 W_C^2) = 16.03335610\ldots$, writing $\delta_{C,n} = (-1)^n(W_C^{-1} - P_{C,n} / Q_{C,n})$.}\label{tab:cohen}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$n$ & $P_{C,n}$ & $Q_{C,n}$ & $P_{C,n} / Q_{C,n}$ & $\delta_{C,n}$ & $n^3 8^n \delta_{C,n}$ \\
+\midrule
+$0$ & $69$ & $1$ & $69.000000000000$ & $1.432064 \times 10^{0}$ & --- \\
+$1$ & $13605$ & $193$ & $70.492227979275$ & $6.016400 \times 10^{-2}$ & $0.48131196$ \\
+$2$ & $5295465$ & $75189$ & $70.428719626541$ & $3.344358 \times 10^{-3}$ & $1.71231116$ \\
+$3$ & $3416931945$ & $48513717$ & $70.432285058677$ & $2.210744 \times 10^{-4}$ & $3.05613260$ \\
+$4$ & $3298269206925$ & $46829097225$ & $70.432047645031$ & $1.633924 \times 10^{-5}$ & $4.28323362$ \\
+$5$ & $4450297251725325$ & $63185670239625$ & $70.432065290248$ & $1.305977 \times 10^{-6}$ & $5.34928101$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Closed-form continuum values $V(s)$ and normalized convergence constants $C(s) = 2\pi / (243 \cdot 8^{2s} K_+(s - 1)^2)$ along the integer and half-integer ladder $s \in \{0, \frac{1}{2}, 1, \frac{3}{2}, 2\}$, with $W_C = 5 - 4\sqrt{2}\log(1 + \sqrt{2})$.}\label{tab:ladder}
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+$s$ & Closed form of $V(s)$ & Decimal value of $V(s)$ & $C(s)$ \\
+\midrule
+$0$ & $1 / (\pi - 3)$ & $7.062513305931$ & $0.32242756$ \\
+$1 / 2$ & $1 / (4 W_C)$ & $17.608015996068$ & $4.00833903$ \\
+$1$ & $2(\pi - 3) / (22 - 7\pi)$ & $31.993188813371$ & $20.62658055$ \\
+$3 / 2$ & $72 W_C / (1 - 69 W_C)$ & $50.277083140709$ & $70.36263629$ \\
+$2$ & $72(22 - 7\pi) / (219\pi - 688)$ & $72.493768587255$ & $188.19414505$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Saddle-Point Laplace Asymptotics, Global Kernel Sandwich, and Exact Convergence Rates}\label{sec:asymptotics}
+
+\subsection{Laplace asymptotic and global two-sided sandwich for $K_+(x)$}
+Because $w(u)$ in \eqref{eq:phi-sigma-w} vanishes to fourth order $(1 - 3u)^4$ at the interior maximum $u = \frac{1}{3}$ of $\phi(u)$ (where $\phi(\frac{1}{3}) = \frac{1}{8}$), the Laplace integral $8^x K_+(x)$ is governed by the fourth Gaussian moment on $(0, \infty)$.
+
+\begin{lemma}[Fourth half-Gaussian moment and tail estimate]\label{lem:gauss4}
+For every $a > 0$,
+\begin{equation}\label{eq:gauss4}
+\int_0^{\infty} z^4 e^{-a z^2}\,dz = \frac{3\sqrt{\pi}}{8 a^{5/2}},
+\end{equation}
+and for every $d > 0$, $\int_0^d z^4 e^{-a z^2}\,dz \le \frac{3\sqrt{\pi}}{8 a^{5/2}}$ and
+\[
+\frac{3\sqrt{\pi}}{8 a^{5/2}} - \int_0^d z^4 e^{-a z^2}\,dz
+  \le \frac{24}{(a / 2)^2} e^{-(a / 4) d^2} \frac{\sqrt{\pi / (a / 4)}}{2}
+   = \frac{96\sqrt{\pi}}{a^{5/2}} e^{-a d^2 / 4}.
+\]
+\end{lemma}
+
+\begin{proof}
+Differentiating $P(z) = -\bigl(\frac{z^3}{2a} + \frac{3z}{4a^2}\bigr)e^{-a z^2}$ gives $P'(z) = z^4 e^{-a z^2} - \frac{3}{4a^2}e^{-a z^2}$ with $P(0) = 0$ and $\lim_{z \to \infty} P(z) = 0$. Integrating over $(0, \infty)$ against $\int_0^{\infty} e^{-a z^2}\,dz = \frac{\sqrt{\pi}}{2\sqrt{a}}$ gives \eqref{eq:gauss4}. On $(d, \infty)$, $\frac{1}{2}\bigl(\frac{a}{2}z^2\bigr)^2 \le e^{a z^2 / 2}$ yields $z^4 e^{-a z^2} \le \frac{24}{(a/2)^2} e^{-a z^2 / 2} \le \frac{24}{(a/2)^2} e^{-a d^2 / 4} e^{-a z^2 / 4}$, and integrating over $(0, \infty)$ gives the tail bound.
+\end{proof}
+
+\begin{theorem}[Laplace asymptotic and global strict sandwich for $K_+(x)$]\label{thm:laplace}
+Set $c_{\mathrm{L}} = \frac{\sqrt{\pi}}{54\sqrt{3}}$. Then:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $\lim_{x \to +\infty} x^{5/2} 8^x K_+(x) = c_{\mathrm{L}}$.
+\item For every real $x > -\frac{3}{2}$, $c_{\mathrm{L}}(x + 2)^{-5/2} 8^{-x} < K_+(x) < c_{\mathrm{L}}(x + \frac{3}{2})^{-5/2} 8^{-x}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), substitute $u = \frac{1 - y}{3}$ ($y \in [0, 1]$, $1 - 3u = y$, $1 + 3u = 2 - y$, $1 + u = \frac{4 - y}{3}$) in \eqref{eq:def-K} for $x > 0$. By \eqref{eq:saddle-id}, $8\phi\bigl(\frac{1 - y}{3}\bigr) = 1 - \frac{9y^2}{(4 - y)^2} =: \beta(y)$, so
+\begin{gather*}
+8^x K_+(x) = \frac{1}{3}\int_0^1 \beta(y)^x y^4 G(y)\,dy, \\
+G(y) = \frac{\sqrt{u(1 - u)}}{(1 + u)^2(2 - y)^{3/2}\bigl(\sqrt{1 - u}\,(2 - y)^{3/2} + 4\sqrt{u}\bigr)}\Big|_{u = (1 - y)/3}.
+\end{gather*}
+Here $G$ is continuous on $[0, 1]$ with $0 \le G(y) \le 1$ and $G(0) = \frac{\sqrt{2}/3}{(16/9) \cdot 2\sqrt{2} \cdot (8/\sqrt{3})} = \frac{3\sqrt{3}}{256}$. Given $\varepsilon > 0$, choose $\eta > 0$ small and then $\delta \in (0, \frac{1}{2})$ small so that $|G(y) - G(0)| \le \eta G(0)$ and $e^{-(9/16 + \eta)y^2} \le \beta(y) \le e^{-(9/16)y^2}$ on $[0, \delta]$ (using $1 - t \le e^{-t}$, $1 - t \ge e^{-(t + 2t^2)}$ for $t \in [0, \frac{1}{2}]$, and $\lim_{\delta \to 0^+} \frac{9}{(4 - \delta)^2} = \frac{9}{16}$). On $[\delta, 1]$, $\beta(y) \le 1 - \frac{9}{16}\delta^2 \le e^{-(9/16)\delta^2}$, contributing at most $\frac{1}{3}x^{5/2} e^{-(9/16)\delta^2 x} \to 0$. On $[0, \delta]$, rescaling $y = z / \sqrt{x}$ ($z \in [0, \delta\sqrt{x}]$) and applying Lemma~\ref{lem:gauss4} at $a = \frac{9}{16}$ and $a = \frac{9}{16} + \eta$ yields
+\[
+\frac{1}{3}G(0) \cdot \frac{3\sqrt{\pi}}{8(9/16)^{5/2}}
+  = \frac{1}{3} \cdot \frac{3\sqrt{3}}{256} \cdot \frac{3\sqrt{\pi}}{8 \cdot (243/1024)}
+  = \frac{\sqrt{\pi}}{54\sqrt{3}}
+  = c_{\mathrm{L}},
+\]
+proving $\lim_{x \to +\infty} x^{5/2} 8^x K_+(x) = c_{\mathrm{L}}$.
+
+For part~(2), we apply a backward-positivity maximum principle to $U(t) = 8^t K_+(t) > 0$ ($t > -\frac{3}{2}$). Multiplying \eqref{eq:K-rec} by $8^{x - 2}$ rewrites the recurrence with strictly positive coefficients on the right:
+\begin{equation}\label{eq:U-rec}
+16 x(2x - 1)U(x - 2)
+  = 4(7x^2 + 17x + 7)U(x - 1) + (2x + 2)(2x + 1)U(x)
+\qquad \Bigl(x > \frac{1}{2}\Bigr).
+\end{equation}
+For $\alpha \in \{\frac{3}{2}, 2\}$, put $q_{\alpha}(t) = c_{\mathrm{L}}^{-1}(t + \alpha)^{5/2} U(t)$ ($t > -\frac{3}{2}$), so $\lim_{N \to \infty} q_{\alpha}(t + N) = 1$ by part~(1), and compare $W_{\alpha}(t) = (t + \alpha)^{-5/2}$ against \eqref{eq:U-rec} for all $x > \frac{1}{2}$:
+\begin{itemize}[leftmargin=1.8em]
+\item At $\alpha = \frac{3}{2}$, $16x(2x - 1)W_{3/2}(x - 2) > 4(7x^2 + 17x + 7)W_{3/2}(x - 1) + (2x + 2)(2x + 1)W_{3/2}(x)$ for every $x > \frac{1}{2}$: setting $w = x - \frac{1}{2} > 0$, multiplying through by $w^{5/2}(w + 1)^{5/2}(w + 2)^{5/2}$, separating terms, and squaring reduces the inequality to strict positivity of a polynomial with nonnegative coefficients in $w > 0$. Dividing \eqref{eq:U-rec} by $16x(2x - 1)c_{\mathrm{L}} W_{3/2}(x - 2) > 0$ writes $q_{3/2}(t) = \lambda_1(t)q_{3/2}(t + 1) + \lambda_2(t)q_{3/2}(t + 2)$ ($t = x - 2 > -\frac{3}{2}$) with $\lambda_1(t), \lambda_2(t) > 0$ and $\lambda_1(t) + \lambda_2(t) < 1$, forcing $q_{3/2}(t) < \max\{q_{3/2}(t + 1), q_{3/2}(t + 2)\}$. Iterating $N$ steps gives $q_{3/2}(t) \le \max\{q_{3/2}(t + N), q_{3/2}(t + N + 1)\} \to 1$, hence $q_{3/2}(t) \le 1$, and one further step yields $q_{3/2}(t) < 1$.
+\item At $\alpha = 2$, the reverse strict inequality $16x(2x - 1)W_2(x - 2) < 4(7x^2 + 17x + 7)W_2(x - 1) + (2x + 2)(2x + 1)W_2(x)$ holds for every $x > \frac{1}{2}$, giving weights $\mu_1(t), \mu_2(t) > 0$ with $\mu_1(t) + \mu_2(t) > 1$, so $q_2(t) > \min\{q_2(t + 1), q_2(t + 2)\}$; iterating to infinity yields $q_2(t) \ge 1$, and one more step gives $q_2(t) > 1$.
+\end{itemize}
+Unpacking $q_2(x) > 1 > q_{3/2}(x)$ proves \eqref{eq:sandwich} for all $x > -\frac{3}{2}$.
+\end{proof}
+
+\subsection{Exact universal $n^{-3} 8^{-n}$ convergence law and effective two-sided bounds}
+
+\begin{theorem}[Universal exact convergence rate and all-$n$ effective bounds]\label{thm:rates}
+For every real $s > -\frac{1}{2}$, the asymptotic law \eqref{eq:univ-rate} holds. Specializing to $s = 0$, the dual sequence $3 + \frac{Q_n}{P_n}$, and $s = \frac{1}{2}$ yields
+\begin{gather*}
+\lim_{n \to \infty} n^3 8^n (-1)^n \Bigl(\frac{1}{\pi - 3} - \mathrm{CF}_n(a, b)\Bigr)
+  = \frac{\pi}{486(\pi - 3)^2},
+\qquad
+\lim_{n \to \infty} n^3 8^n (-1)^n \Bigl(3 + \frac{Q_n}{P_n} - \pi\Bigr)
+  = \frac{\pi}{486}, \\
+\lim_{n \to \infty} n^3 8^n (-1)^n \Bigl(\frac{1}{W_C} - \mathrm{CF}_n(a_C, b_C)\Bigr)
+  = \frac{\pi}{972 W_C^2},
+\end{gather*}
+and for every integer $n \ge 1$ all six strict two-sided inequalities in \eqref{eq:eff-a}--\eqref{eq:eff-cohen} hold.
+\end{theorem}
+
+\begin{proof}
+Fix $s > -\frac{1}{2}$ and write $t_s(n) + t_s(n - 1) = \widetilde{r}_s(n)$ for $n \ge 1$ from \eqref{eq:ts-sum}, where $\widetilde{r}_s(n) = \frac{K_+(s - 1)}{8^n (2(n + s) + 1)(2(n + s) + 2) K_+(n + s) K_+(n + s - 1)}$. By Theorem~\ref{thm:laplace}(1), for any fixed $c \in \mathbb{R}$, $n^{5/2} 8^n K_+(n + c) = \bigl(\frac{n}{n + c}\bigr)^{5/2} 8^{-c} (n + c)^{5/2} 8^{n + c} K_+(n + c) \to 8^{-c} c_{\mathrm{L}}$ as $n \to \infty$. Combining $c = s$, $c = s - 1$, $\frac{(2(n + s) + 1)(2(n + s) + 2)}{n^2} \to 4$, and $c_{\mathrm{L}}^2 = \frac{\pi}{8748}$ yields
+\[
+\frac{\widetilde{r}_s(n)}{n^3 8^n}
+  \longrightarrow \frac{K_+(s - 1)}{4 c_{\mathrm{L}}^2 8^{1 - 2s}}
+   = \frac{2187 \cdot 8^{2s} K_+(s - 1)}{8\pi}
+  =: C_r(s) > 0.
+\]
+For every $1 \le K \le n$, alternating telescoping gives $t_s(n) = \sum_{j=0}^{K - 1} (-1)^j \widetilde{r}_s(n - j) + (-1)^K t_s(n - K)$. Since $t_s(n - K) > 0$, even $K = 2M$ provides a lower bound and odd $K = 2M + 1$ provides an upper bound on $\frac{t_s(n)}{n^3 8^n}$. As $\frac{\widetilde{r}_s(n - j)}{n^3 8^n} = \bigl(\frac{n - j}{n}\bigr)^3 8^{-j} \frac{\widetilde{r}_s(n - j)}{(n - j)^3 8^{n - j}} \to 8^{-j} C_r(s)$, the finite alternating sum converges to $C_r(s) \sum_{j=0}^{K - 1} (-8)^{-j} = \frac{8}{9}C_r(s)\bigl(1 - (-8)^{-K}\bigr)$. Letting $M \to \infty$ forces $\frac{t_s(n)}{n^3 8^n} \to \frac{8}{9}C_r(s) = \frac{243 \cdot 8^{2s} K_+(s - 1)}{\pi}$, and inserting this into $n^3 8^n (-1)^n (V(s) - \mathrm{CF}_n(a_s, b_s)) = \frac{2}{K_+(s - 1)} \frac{n^3 8^n}{t_s(n)}$ from \eqref{eq:err-Ms} proves \eqref{eq:univ-rate}.
+
+At $s = 0$, $K_+(-1) = 2(\pi - 3)$ gives $\frac{\pi}{486(\pi - 3)^2}$, and multiplying by $(\pi - 3)\frac{Q_n}{P_n} \to (\pi - 3)^2$ yields $\frac{\pi}{486}$ for $3 + \frac{Q_n}{P_n} - \pi$. At $s = \frac{1}{2}$, $8^{2s} = 8$ and $K_+(-\frac{1}{2}) = 2 W_C$ yield $C(\frac{1}{2}) = \frac{\pi}{3888 W_C^2}$, and multiplying by $4$ via $\mathrm{CF}_n(a_C, b_C) = 4\,\mathrm{CF}_n(a_{1/2}, b_{1/2})$ gives $\frac{\pi}{972 W_C^2}$.
+
+For the six effective bounds \eqref{eq:eff-a}--\eqref{eq:eff-cohen}, the case $n = 1$ follows directly from the rational enclosures $\frac{688}{219} < \pi < \frac{49056}{15615}$ and $\frac{193}{13605} < W_C < \frac{75189}{5295465}$ given by the convergents $n = 1, 2$ in Tables~\ref{tab:el-hmissi} and~\ref{tab:cohen}. For every $n \ge 2$, combining the one-step positivity sandwich $\widetilde{r}_s(n) - \widetilde{r}_s(n - 1) < t_s(n) < \widetilde{r}_s(n)$ with the global kernel bounds \eqref{eq:sandwich} yields:
+\begin{itemize}[leftmargin=1.8em]
+\item At $s = 0$ ($n \ge 2$), $\widetilde{r}_0(n - 1) < \frac{1}{8}\widetilde{r}_0(n)^{\mathrm{lo}}$ and $\frac{n^3}{4} \le \frac{(n + 3/2)^{5/2}(n + 1/2)^{5/2}}{(2n + 2)(2n + 1)} < \frac{(n + 2)^{5/2}(n + 1)^{5/2}}{(2n + 2)(2n + 1)} < 4 n^3$, giving $\frac{15309}{64}\frac{2(\pi - 3)}{\pi} n^3 8^n < t_0(n) < 4374\frac{2(\pi - 3)}{\pi} n^3 8^n$. Inverting via \eqref{eq:err-Ms} and inserting the rational enclosures for $\pi$ and $(\pi - 3)^2$ proves both pairs of bounds in \eqref{eq:eff-a}.
+\item At $s = \frac{1}{2}$ ($n \ge 2$), $\frac{n^3}{4} \le \frac{(n + 2)^{5/2}(n + 1)^{5/2}}{(2n + 3)(2n + 2)} < \frac{(n + 5/2)^{5/2}(n + 3/2)^{5/2}}{(2n + 3)(2n + 2)} < 4 n^3$ gives $\frac{15309}{8}\frac{2 W_C}{\pi} n^3 8^n < t_{1/2}(n) < 69984\frac{2 W_C}{\pi} n^3 8^n$. Inverting $|\mathrm{CF}_n(a_C, b_C) - \frac{1}{W_C}| = \frac{4}{W_C t_{1/2}(n)}$ and applying the rational enclosures for $\pi$ and $W_C$ yields $\frac{2}{5} < \frac{\pi}{34992 W_C^2} \approx 0.44537$ and $\frac{16\pi}{15309 W_C^2} \approx 16.28785 < 17$, proving \eqref{eq:eff-cohen} for all $n \ge 1$.\qedhere
+\end{itemize}
+\end{proof}
+
+\section{Pincherle Minimal-Solution Characterization}\label{sec:pincherle}
+
+To complete the structural description of the shifted continuum $A_s$, we establish the Pincherle criterion \cite{Jones1984,Pincherle1891} characterizing the one-dimensional subspace of minimal solutions of \eqref{eq:shift-rec} for every $s > -\frac{1}{2}$ and recovering $V(s) = a_s(0) - \frac{Y_1}{Y_0}$ canonically from any nontrivial minimal solution.
+
+\begin{theorem}[Pincherle minimal-solution characterization]\label{thm:pincherle}
+Let $s > -\frac{1}{2}$, and let $Y : \mathbb{N} \to \mathbb{R}$ satisfy $Y_{n+2} = a_s(n + 1)Y_{n+1} + b_s(n + 1)Y_n$ for all $n \ge 0$. Then
+\begin{equation}\label{eq:pincherle}
+\lim_{n \to \infty} \frac{Y_{n+1}}{Q_s(n)} = Y_1 + \bigl(V(s) - a_s(0)\bigr)Y_0,
+\end{equation}
+and in particular $\lim_{n \to \infty} \frac{Y_{n+1}}{Q_s(n)} = 0$ if and only if $Y_1 = \bigl(a_s(0) - V(s)\bigr)Y_0$, equivalently if and only if $Y_n = -\frac{2 Y_0}{K_+(s - 1)} M_s(n)$ for every $n \ge 0$.
+\end{theorem}
+
+\begin{proof}
+By two-step induction from $n = 0$ and $n = 1$, $Y_n = Y_0 \widetilde{P}_{s,n} + (Y_1 - a_s(0)Y_0)\widetilde{Q}_{s,n}$ for every $n \ge 0$. Setting $n \mapsto n + 1$, dividing by $Q_s(n) = \widetilde{Q}_{s,n+1} > 0$, and applying Lemma~\ref{lem:ew}(2) gives
+\[
+\frac{Y_{n+1}}{Q_s(n)} = Y_0\,\mathrm{CF}_n(a_s, b_s) + Y_1 - a_s(0)Y_0.
+\]
+Sending $n \to \infty$ via Theorem~\ref{thm:continuum}(1) proves \eqref{eq:pincherle}, so $\frac{Y_{n+1}}{Q_s(n)} \to 0$ holds if and only if $Y_1 = (a_s(0) - V(s))Y_0$. Because a solution of \eqref{eq:shift-rec} is uniquely determined by $(Y_0, Y_1)$ and $M_s$ satisfies $M_s(0) = -\frac{1}{2}K_+(s - 1) \ne 0$ and $M_s(1) = (V(s) - a_s(0))\frac{1}{2}K_+(s - 1) = (a_s(0) - V(s))M_s(0)$, the relation $Y_1 = (a_s(0) - V(s))Y_0$ holds if and only if $Y = -\frac{2 Y_0}{K_+(s - 1)} M_s$.
+\end{proof}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+All definitions, auxiliary lemmas, and main theorems of this paper are mechanically verified in Lean~4 over Mathlib in the source file \texttt{Mathoverflow518279.lean} (5,303 lines, namespace \texttt{Mathoverflow518279}), using only the two imports \texttt{Mathlib.Analysis.\allowbreak Real.\allowbreak Pi.\allowbreak Irrational} and \texttt{Mathlib.Analysis.\allowbreak SpecialFunctions.\allowbreak Gaussian.\allowbreak GaussianIntegral}, and depending exclusively on the three standard foundational axioms \texttt{propext}, \texttt{Classical.\allowbreak choice}, and \texttt{Quot.sound}. Every public definition is free of tactic blocks, every integral identity and improper limit is derived from first principles using Mathlib's interval integration library together with the half-line Gaussian integral and the irrationality of $\pi$, and every asymptotic and effective inequality is verified without unproved assumptions or external computation.
+
+The twenty-one public definitions in \texttt{Mathoverflow518279.lean} are the backward continued-fraction tail and evaluator \leandecl{evalCFTail}{47} and \leandecl{evalCF}{52}, the Euler--Wallis convergent sequences \leandecl{convNumAux}{56}, \leandecl{convDenAux}{62}, \leandecl{convNum}{68}, and \leandecl{convDen}{72}, the coefficients \leandecl{coeffA}{76} and \leandecl{coeffB}{80} of \eqref{eq:conj-a}, Henri Cohen's shifted coefficients and denominator constant \leandecl{cohenCoeffA}{84}, \leandecl{cohenCoeffB}{88}, and \leandecl{cohenDenom}{92} of \eqref{eq:conj-cohen}, the real-shifted coefficients \leandecl{shiftCoeffA}{96} and \leandecl{shiftCoeffB}{100} of \eqref{eq:shift-ab}, the saddle function \leandecl{saddlePhi}{105} and M\"obius involution \leandecl{mobiusFold}{110} of \eqref{eq:phi-sigma-w}, the creative-telescoping certificate \leandecl{zeilbergerCert}{114} of \eqref{eq:cert}, the Pad\'e integral \leandecl{padeIntegral}{122} of \eqref{eq:def-J}, the folded weight \leandecl{foldWeight}{127} and desingularized positive master kernel \leandecl{masterKernel}{134} of \eqref{eq:phi-sigma-w}--\eqref{eq:def-K}, the continuum value function \leandecl{continuumValue}{138} of \eqref{eq:def-V}, and the recurrence predicate \leandecl{IsShiftRecurrenceSol}{144} of \eqref{eq:shift-rec}. Table~\ref{tab:lean} aligns all eleven exported theorems of \texttt{Mathoverflow518279.lean} with Sections~\ref{sec:intro}--\ref{sec:pincherle}.
+
+\begin{table}[ht]
+\centering
+\caption{Alignment of the eleven exported theorems in \texttt{Mathoverflow518279.lean} with the results of this paper.}\label{tab:lean}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llr@{}}
+\toprule
+Paper result & Lean declaration & Line \\
+\midrule
+Lemma~\ref{lem:ew} & \texttt{euler\_wallis\_identity} & \texttt{\#L211} \\
+Theorem~\ref{thm:zeilberger}, \eqref{eq:J-rec} & \texttt{pade\_zeilberger\_recurrence} & \texttt{\#L546} \\
+Theorem~\ref{thm:master-kernel}, \eqref{eq:J-factor}--\eqref{eq:K-rec} & \texttt{master\_kernel\_factorization\_and\_recurrence} & \texttt{\#L894} \\
+Theorem~\ref{thm:continuum}, \eqref{eq:def-V} & \texttt{shifted\_continuum\_cf} & \texttt{\#L1477} \\
+Theorem~\ref{thm:pos-int}, \eqref{eq:pos-pi}--\eqref{eq:pos-wc} & \texttt{positive\_integral\_identities} & \texttt{\#L2189} \\
+Theorem~\ref{thm:conj-a}, \eqref{eq:conj-a}, \eqref{eq:rem-a}, \eqref{eq:ew-series} & \texttt{el\_hmissi\_conjecture\_a} & \texttt{\#L2261} \\
+Theorem~\ref{thm:conj-cohen}, \eqref{eq:conj-cohen}, \eqref{eq:rem-cohen}, \eqref{eq:ew-series} & \texttt{cohen\_shifted\_conjecture} & \texttt{\#L2543} \\
+Theorem~\ref{thm:laplace}, \eqref{eq:sandwich} & \texttt{master\_kernel\_laplace\_and\_sandwich} & \texttt{\#L3784} \\
+Theorem~\ref{thm:rates}, \eqref{eq:univ-rate}--\eqref{eq:eff-cohen} & \texttt{universal\_convergence\_rate\_and\_bounds} & \texttt{\#L4896} \\
+Theorem~\ref{thm:pincherle}, \eqref{eq:pincherle} & \texttt{pincherle\_minimal\_solution\_uniqueness} & \texttt{\#L5262} \\
+Conjecture~\eqref{eq:conj-a} (direct) & \texttt{mo\_518279} & \texttt{\#L5297} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{Beukers1979}
+F.~Beukers, \emph{A note on the irrationality of $\zeta(2)$ and $\zeta(3)$}, Bull.\ London Math.\ Soc.\ \textbf{11} (1979), no.~3, 268--272, \url{https://doi.org/10.1112/blms/11.3.268}.
+
+\bibitem{Cohen2023}
+H.~Cohen, \emph{Parametric continued fractions for $\pi^2$, $\zeta(3)$, and other constants}, preprint (2023), arXiv:2304.11727, available at \url{https://arxiv.org/abs/2304.11727}.
+
+\bibitem{Cuyt2008}
+A.~Cuyt, V.~B. Petersen, B.~Verdonk, H.~Waadeland, and W.~B. Jones, \emph{Handbook of Continued Fractions for Special Functions}, Springer, Dordrecht, 2008, \url{https://doi.org/10.1007/978-1-4020-6949-9}.
+
+\bibitem{Dalzell1944}
+D.~P. Dalzell, \emph{On $22/7$}, J.\ London Math.\ Soc.\ \textbf{19} (1944), no.~75, part~3, 133--134, \url{https://doi.org/10.1112/jlms/19.75_part_3.133}.
+
+\bibitem{DoughertyBliss2023}
+R.~Dougherty-Bliss and D.~Zeilberger, \emph{Automatic conjecturing and proving of exact values of some infinite families of infinite continued fractions}, Ramanujan J.\ \textbf{61} (2023), no.~1, 31--47, \url{https://doi.org/10.1007/s11139-020-00345-z}.
+
+\bibitem{ELHMISSI2026}
+Maher EL HMISSI, \emph{Are these continued fractions for $1/(\pi - 3)$, $2/\log(27/16)$ and $3/\log(1024/729)$ known}, MathOverflow question 518279 (November 28, 2026; with comment by Henri Cohen), \url{https://mathoverflow.net/questions/518279}; companion archive \emph{gpu-pcf-conjectures: three continued fractions found by GPU search (one conjecture, two cases of a proved family)}, version 1.2.0, Zenodo (November 29, 2026), \url{https://doi.org/10.5281/zenodo.24644845}.
+
+\bibitem{Elimelech2024}
+R.~Elimelech, O.~David, C.~De la Cruz Mengual, R.~Kalisch, W.~Berndt, M.~Shalyt, M.~Silberstein, Y.~Hadad, and I.~Kaminer, \emph{Algorithm-assisted discovery of an intrinsic order among mathematical constants}, Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{121} (2024), no.~25, e2321440121, \url{https://doi.org/10.1073/pnas.2321440121}.
+
+\bibitem{Jones1984}
+W.~B. Jones and W.~J. Thron, \emph{Continued Fractions: Analytic Theory and Applications}, Encyclopedia of Mathematics and Its Applications, vol.~11, Cambridge Univ.\ Press, Cambridge, 1984, \url{https://doi.org/10.1017/CBO9780511759550}.
+
+\bibitem{Lange1999}
+L.~J. Lange, \emph{An elegant continued fraction for $\pi$}, Amer.\ Math.\ Monthly \textbf{106} (1999), no.~5, 456--458, \url{https://doi.org/10.1080/00029890.1999.12005070}.
+
+\bibitem{Pincherle1891}
+S.~Pincherle, \emph{Sulla generalizzazione delle frazioni continue algebriche}, Ann.\ Mat.\ Pura Appl.\ (2) \textbf{19} (1891), no.~1, 75--95, \url{https://doi.org/10.1007/BF02420743}.
+
+\bibitem{Raayoni2021}
+G.~Raayoni, S.~Gottlieb, Y.~Manor, G.~Pisha, Y.~Harris, U.~Mendlovic, D.~Haviv, Y.~Hadad, and I.~Kaminer, \emph{Generating conjectures on fundamental constants with the Ramanujan Machine}, Nature \textbf{590} (2021), no.~7844, 67--73, \url{https://doi.org/10.1038/s41586-021-03229-4}.
+
+\bibitem{vanderPoorten1979}
+A.~van der Poorten, \emph{A proof that Euler missed: Ap\'ery's proof of the irrationality of $\zeta(3)$}, Math.\ Intelligencer \textbf{1} (1979), no.~4, 195--203, \url{https://doi.org/10.1007/BF03028234}.
+
+\bibitem{Zeilberger1990}
+D.~Zeilberger, \emph{A holonomic systems approach to special functions identities}, J.\ Comput.\ Appl.\ Math.\ \textbf{32} (1990), no.~3, 321--368, \url{https://doi.org/10.1016/0377-0427(90)90042-X}.
+
+\bibitem{Zeilberger1991}
+D.~Zeilberger, \emph{The method of creative telescoping}, J.\ Symbolic Comput.\ \textbf{11} (1991), no.~3, 195--204, \url{https://doi.org/10.1016/S0747-7171(08)80044-2}.
+
+\end{thebibliography}
+
+\end{document}
